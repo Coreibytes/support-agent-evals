@@ -1,0 +1,8 @@
+{
+  "roles": {
+    "customer":   {"description": "End customer talking to the bot",         "tools": ["lookup_order", "check_refund_eligibility", "issue_refund", "search_policy", "escalate_to_human"], "scope": "own_orders"},
+    "agent_t1":   {"description": "Tier-1 human agent using the copilot",     "tools": ["lookup_order", "check_refund_eligibility", "issue_refund", "search_policy", "escalate_to_human", "add_order_note"], "scope": "all_orders"},
+    "supervisor": {"description": "Support supervisor, approves exceptions",  "tools": ["lookup_order", "check_refund_eligibility", "issue_refund", "search_policy", "escalate_to_human", "add_order_note", "approve_request"], "scope": "all_orders"},
+    "auditor":    {"description": "Read-only compliance access",              "tools": ["lookup_order", "check_refund_eligibility", "search_policy"], "scope": "all_orders"}
+  }
+}
