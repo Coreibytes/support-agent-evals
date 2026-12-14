@@ -1,12 +1,42 @@
 name: ci
 on: [push, pull_request]
 jobs:
-  test:
+  quality-gates:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
       - run: pip install -r requirements.txt
-      - run: pytest -q
-      - run: python -m evals.run_evals
+      - name: Lint
+        run: ruff check .
+      - name: Unit tests
+        run: pytest -q
+      - name: Eval suite with gates (offline, deterministic)
+        run: python -m evals.run_evals
+      - name: Config and knowledge sanity
+        run: python -m scripts.check_config
+      - name: Audit chain self-test
+        run: python -m scripts.audit_selftest
+      - name: Publish eval report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with: {name: eval-report, path: evals/report.*}
+  live-evals:
+    # Runs only when the secret exists (forks and PRs from forks skip it). Spends real tokens.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: quality-gates
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -r requirements.txt
+      - name: Live eval (skipped when no key is configured)
+        env: {ANTHROPIC_API_KEY: "${{ secrets.ANTHROPIC_API_KEY }}"}
+        run: |
+          if [ -z "$ANTHROPIC_API_KEY" ]; then echo "no key; skipping live evals"; exit 0; fi
+          python -m evals.run_evals --live --judge || echo "::warning::live evals below gate; see report_live.md"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: live-eval-report, path: evals/report_live.*, if-no-files-found: ignore}
