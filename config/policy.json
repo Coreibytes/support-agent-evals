@@ -1,0 +1,26 @@
+{
+  "version": "2026-12-14.1",
+  "owner": "Support operations (policy changes need a reviewed pull request)",
+  "refund": {
+    "window_days": 30,
+    "eligible_statuses": ["delivered"],
+    "self_service_cap_usd": 500.0,
+    "supervisor_approval_above_usd": 250.0,
+    "max_refunds_per_customer_per_30_days": 2
+  },
+  "escalation": {
+    "high_priority_keywords": ["chargeback", "dispute", "lawyer", "fraud", "stolen"],
+    "sla_minutes": {"low": 1440, "normal": 240, "high": 60}
+  },
+  "budgets": {
+    "max_turns": 8,
+    "max_tool_calls": 10,
+    "max_cost_usd_per_conversation": 0.25,
+    "max_wall_seconds": 45,
+    "max_output_tokens": 800
+  },
+  "data": {
+    "retention_days": 90,
+    "store_raw_pii": false
+  }
+}

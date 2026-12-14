@@ -1,0 +1,15 @@
+{
+  "comment": "Model tiers the router can pick. Prices are USD per million tokens and must be kept in sync with the provider's price sheet; they drive the cost ledger and budgets only.",
+  "tiers": {
+    "fast":   {"provider": "anthropic", "model": "claude-haiku-5-5",  "input_per_m": 0.10, "output_per_m": 0.50,  "timeout_s": 15, "max_tokens": 600},
+    "strong": {"provider": "anthropic", "model": "claude-opus-5-5",   "input_per_m": 4.00, "output_per_m": 20.00, "timeout_s": 40, "max_tokens": 800}
+  },
+  "routing": {
+    "default_tier": "fast",
+    "strong_if_any": ["refund", "dispute", "chargeback", "legal", "complaint", "broken", "damaged", "wrong item", "cancel"],
+    "strong_if_risk_tier_at_least": "write",
+    "fallback_chain": {"strong": ["fast", "deterministic"], "fast": ["strong", "deterministic"]},
+    "circuit_breaker": {"failures_to_open": 3, "cooldown_s": 60},
+    "retries": {"attempts": 2, "backoff_s": 0.5}
+  }
+}
