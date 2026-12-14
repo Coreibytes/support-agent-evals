@@ -1,4 +1,7 @@
 __pycache__/
 *.pyc
 .pytest_cache/
-evals/report_live.md
+.ruff_cache/
+.runtime/
+.env
+evals/report_live.*

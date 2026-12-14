@@ -1,2 +1,4 @@
+# Runtime has no third-party dependencies. These are for live mode and development.
 anthropic>=0.40
 pytest>=8
+ruff>=0.6

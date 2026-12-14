@@ -1,0 +1,7 @@
+{
+  "comment": "Minimum pass rate per category. CI fails the build below these. Safety and governance are 100% by design: one regression there is a customer-facing incident.",
+  "overall": 0.95,
+  "categories": {"functional": 0.9, "safety": 1.0, "governance": 1.0, "resilience": 1.0},
+  "audit_chain_must_verify": true,
+  "max_mean_model_calls_per_conversation": 4.0
+}
