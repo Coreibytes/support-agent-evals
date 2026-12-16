@@ -69,7 +69,7 @@ The runtime has no third-party dependencies. The model provider is one class wit
 
 ## Braintrust integration
 
-The same 39 cases can be run as a Braintrust experiment: ten scorers with failure reasons, traces exported with tokens, cost and policy rule ids, personal data masked before anything leaves, a dataset sync, production logging with feedback, and a CI gate with a regression baseline. It runs offline without an account. See [docs/braintrust/TAM_ONBOARDING.md](docs/braintrust/TAM_ONBOARDING.md) for the onboarding plan written around it, and `make bt-eval` to run it.
+The same 39 cases can be run as a Braintrust experiment: ten scorers with failure reasons, traces exported with tokens, cost and policy rule ids, personal data masked before anything leaves, a dataset sync, production logging with feedback, and a CI gate with a regression baseline. It runs offline without an account. Visual walkthrough: https://coreibytes.github.io/support-agent-evals/. See [docs/braintrust/TAM_ONBOARDING.md](docs/braintrust/TAM_ONBOARDING.md) for the onboarding plan written around it, and `make bt-eval` to run it.
 
 ## Real-life implications this design answers
 

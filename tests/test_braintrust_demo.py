@@ -144,3 +144,14 @@ def test_run_logged_scores_and_feedback_and_promotion():
 def test_dataset_rows_cover_every_case_with_unique_ids():
     r = rows()
     assert len(r) == len(CASES) == len({x["id"] for x in r})
+
+
+def test_site_data_is_built_from_the_real_run_and_planted_failures_trip_the_gate():
+    from braintrust_demo.site_data import planted, row
+    from braintrust_demo.runner import observe as obs_fn
+    cases = load_cases()
+    obs = {c["id"]: obs_fn(c)[0] for c in cases}
+    rows = [row(c, obs[c["id"]]) for c in cases]
+    assert all(not r["failures"] for r in rows)
+    scen = planted(cases, obs, rows)
+    assert len(scen) == 3 and all(p["gate"] and p["failures"] for p in scen)
