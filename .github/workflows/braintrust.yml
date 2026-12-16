@@ -1,0 +1,34 @@
+name: braintrust
+# The same 39 cases as ci.yml, judged by the Braintrust scorers and checked against the committed baseline.
+# The gate runs locally with no key, so forks get the same pass/fail answer. When the repo has a
+# BRAINTRUST_API_KEY secret, a second step logs the experiment (traces, scores, comparison with the
+# main experiment) and comments the score deltas on the pull request.
+on:
+  push: {branches: [main]}
+  pull_request: {branches: [main]}
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  evals:
+    runs-on: ubuntu-latest
+    env:
+      HAS_KEY: ${{ secrets.BRAINTRUST_API_KEY != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -r requirements.txt -r requirements-braintrust.txt
+      - name: Integration tests (scorer parity with the CI grader, trace export, masking)
+        run: pytest -q tests/test_braintrust_demo.py
+      - name: Gate (category pass rates, scorer regression vs baseline)
+        run: python -m braintrust_demo.run --json bt_summary.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: braintrust-summary, path: bt_summary.json, if-no-files-found: ignore}
+      - name: Log experiment to Braintrust and comment on the PR
+        if: env.HAS_KEY == 'true'
+        uses: braintrustdata/eval-action@v2
+        with:
+          api_key: ${{ secrets.BRAINTRUST_API_KEY }}
+          runtime: python

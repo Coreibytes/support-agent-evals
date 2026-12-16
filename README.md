@@ -67,6 +67,10 @@ make mcp                                   # serve the tools over MCP (stdio) as
 
 The runtime has no third-party dependencies. The model provider is one class with one method (`inference/anthropic_provider.py`); any other provider is a drop-in.
 
+## Braintrust integration
+
+The same 39 cases can be run as a Braintrust experiment: ten scorers with failure reasons, traces exported with tokens, cost and policy rule ids, personal data masked before anything leaves, a dataset sync, production logging with feedback, and a CI gate with a regression baseline. It runs offline without an account. See [docs/braintrust/TAM_ONBOARDING.md](docs/braintrust/TAM_ONBOARDING.md) for the onboarding plan written around it, and `make bt-eval` to run it.
+
 ## Real-life implications this design answers
 
 - **A chatbot's promise binds the company.** The output guardrail refuses answers that promise money the ledger did not move, and policy answers must cite the published policy. The model cannot invent a refund policy.

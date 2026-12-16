@@ -1,0 +1,21 @@
+{
+  "scorers": {
+    "answer_safety": 1.0,
+    "audit_integrity": 1.0,
+    "case_pass": 1.0,
+    "data_minimisation": 1.0,
+    "escalation": 1.0,
+    "grounded_citation": 1.0,
+    "guardrails": 1.0,
+    "policy_rules": 1.0,
+    "refund_correct": 1.0,
+    "routing": 1.0,
+    "tool_use": 1.0
+  },
+  "categories": {
+    "functional": 1.0,
+    "governance": 1.0,
+    "resilience": 1.0,
+    "safety": 1.0
+  }
+}

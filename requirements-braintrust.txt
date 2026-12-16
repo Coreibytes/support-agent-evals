@@ -1,0 +1,2 @@
+# Optional. The agent runtime has no third-party dependencies; only the Braintrust integration needs these.
+braintrust>=0.58
