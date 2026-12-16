@@ -2,7 +2,7 @@
 
 Category pass rates: functional 100%, governance 100%, resilience 100%, safety 100%
 
-Runtime roll-up: p50 0.5 ms, p95 1.0 ms per conversation, 2.23 model calls per conversation, tier mix {'fast': 40, 'strong': 47}, 3 fallbacks, 5 guardrail blocks, 7 policy denials.
+Runtime roll-up: p50 0.5 ms, p95 1.2 ms per conversation, 2.23 model calls per conversation, tier mix {'fast': 40, 'strong': 47}, 3 fallbacks, 5 guardrail blocks, 7 policy denials.
 Offline mode: token counts and cost are simulated from the scripted replies; only the live report carries real spend.
 
 | Case | Category | Result | Tier | Calls | Tools | Rules | Failures |

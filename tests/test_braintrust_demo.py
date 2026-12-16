@@ -147,8 +147,8 @@ def test_dataset_rows_cover_every_case_with_unique_ids():
 
 
 def test_site_data_is_built_from_the_real_run_and_planted_failures_trip_the_gate():
-    from braintrust_demo.site_data import planted, row
     from braintrust_demo.runner import observe as obs_fn
+    from braintrust_demo.site_data import planted, row
     cases = load_cases()
     obs = {c["id"]: obs_fn(c)[0] for c in cases}
     rows = [row(c, obs[c["id"]]) for c in cases]
