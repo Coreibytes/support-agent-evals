@@ -16,6 +16,7 @@ from pathlib import Path
 from support_agent.pii import redact
 from support_agent.telemetry import Tracer
 
+from .account_book import book, production_week
 from .run import BASELINE, GATES, check
 from .runner import load_cases, observe
 from .scorers import DIMENSIONS, evaluate
@@ -117,7 +118,7 @@ def main() -> None:
     agg = aggregate(rows)
     data = {"project": "northlight-support-agent", "dimensions": DIMENSIONS, "gates": gates, "baseline": baseline["scorers"],
             "aggregate": agg, "gate_failures": check(agg, gates, baseline, 0.02, 0), "cases": detail,
-            "planted": planted(cases, obs_by_id, rows),
+            "planted": planted(cases, obs_by_id, rows), "book": book(), "production": production_week(),
             "totals": {"cost_usd": round(sum(d["cost_usd"] for d in detail), 4), "model_calls": sum(d["model_calls"] for d in detail)}}
     OUT.parent.mkdir(exist_ok=True)
     OUT.write_text("window.DATA = " + json.dumps(data, separators=(",", ":")) + ";\n")

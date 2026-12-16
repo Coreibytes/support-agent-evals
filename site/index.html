@@ -39,30 +39,92 @@ td.cp{border-left:2px solid var(--line)}
 .steps{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}@media(max-width:820px){.steps{grid-template-columns:1fr 1fr}}
 .steps .card b{color:var(--navy);display:block;margin-bottom:4px}.steps small{color:var(--mut)}
 .note{font-size:13px;color:var(--mut)}footer{padding:20px 0 40px;color:var(--mut);font-size:13px}
-</style></head><body>
-<header><div class="wrap"><span class="tag">Portfolio demo · fictional store, synthetic data</span>
-<h1>Can we ship this change?</h1>
-<p>A support agent that touches refunds and personal data, 39 regression cases scored with Braintrust's SDK, and a gate that blocks the merge with the reason attached. Built by Habib Ferdous. Click anything.</p></div></header>
 
+.nav{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid var(--line)}
+.nav .wrap{display:flex;gap:4px;overflow:auto}
+.nav button{font:inherit;border:0;background:none;padding:12px 14px;cursor:pointer;color:var(--mut);border-bottom:3px solid transparent;white-space:nowrap}
+.nav button[aria-selected=true]{color:var(--navy);font-weight:600;border-bottom-color:var(--navy)}
+.nav button:focus-visible,.tabs button:focus-visible,tr.case:focus-visible,.pill:focus-visible{outline:2px solid var(--llm);outline-offset:2px}
+.panel[hidden]{display:none}
+table.m{font-size:14px}table.m th,table.m td{writing-mode:horizontal-tb;transform:none;text-align:left;height:auto;vertical-align:top;padding:8px 10px;position:static}
+table.m th{color:var(--navy);background:var(--bg)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media(max-width:820px){.grid2{grid-template-columns:1fr}}
+.h{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:600}.h.risk{background:var(--badbg);color:var(--bad)}.h.watch{background:#fff3d6;color:#9a6a00}.h.healthy{background:var(--okbg);color:var(--ok)}
+.acct{cursor:pointer}.acct:hover td{background:#f1f5fb}
+.flag{border-left:3px solid var(--line);padding:6px 10px;margin:8px 0;background:var(--bg);border-radius:0 8px 8px 0}.flag.high{border-color:var(--bad)}.flag.medium{border-color:#d98a00}.flag.positive{border-color:var(--ok)}
+.flag b{display:block}.flag small{color:var(--mut)}
+svg text{font:11px system-ui;fill:#5b6577}.bar{fill:#9db0d8}.bar.hi{fill:var(--navy)}
+.warn{background:#fff8e6;border:1px solid #f0dca6;border-radius:8px;padding:8px 12px;font-size:13px;margin:0 0 12px}
+.seg{display:flex;gap:6px;margin:0 0 12px;flex-wrap:wrap}.seg button{font:inherit;border:1px solid var(--line);background:#fff;border-radius:99px;padding:5px 14px;cursor:pointer}.seg button[aria-pressed=true]{background:var(--navy);color:#fff;border-color:var(--navy)}
+.map td:first-child{width:38%;color:var(--mut)}
+.slider{display:grid;grid-template-columns:1.4fr 1fr auto;gap:10px;align-items:center;margin:8px 0}.slider output{min-width:84px;text-align:right;font-variant-numeric:tabular-nums}
+.big{font-size:28px;font-weight:700;color:var(--navy)}
+ul.t{margin:6px 0 0;padding-left:18px}ul.t li{margin:3px 0}
+@media print{.nav,.tabs{display:none}.panel[hidden]{display:block!important}}
+</style></head><body>
+<header><div class="wrap"><span class="tag">Portfolio demo · fictional customers, synthetic data</span>
+<h1>Bringing an enterprise onto Braintrust, and keeping them</h1>
+<p>Built for the Technical Account Manager role. It shows what I would do with a book of enterprise accounts: put evals and tracing into their release process, read the traces for risk, and make the case to engineers, executives and security. The gate, scores and traces are computed from real code on Braintrust's SDK. The accounts are invented.</p></div></header>
+<nav class="nav" aria-label="Sections"><div class="wrap" role="tablist" id="nav"></div></nav>
 <main class="wrap">
-<section><h2>1 · The release gate</h2><p class="sub">Pick a scenario. Each failure below is real: a real observation, changed the way a bad prompt or code change would change it, scored by the same scorers.</p>
+
+<div class="panel" id="p-overview" role="tabpanel">
+<section><h2>Your posting, mapped to this demo</h2><p class="sub">Every row is a line from the Technical Account Manager posting and where you can see it.</p>
+<div class="heat"><table class="m map"><tr><th>The posting says</th><th>Where it is here</th></tr>
+<tr><td>"Named technical partner for roughly 5–10 of our largest enterprise accounts", "regular meeting cadence"</td><td><a href="#book">Book of accounts</a> with health, renewal clock and next action per account; <a href="#enterprise">engagement plan</a> with the cadence.</td></tr>
+<tr><td>"Day-to-day account health, from product usage and adoption through renewal and expansion"</td><td><a href="#book">Health rules</a> (usage decline, going quiet, scorer coverage, evals not in CI, no executive cover, expansion signal), each with evidence and a recommended action.</td></tr>
+<tr><td>"Spot risks in product usage, lead escalations, bring in FDEs or Engineering"</td><td><a href="#production">A production week</a> where the average hides a regression and the pattern shows it, with the escalation path and when I would pull in an FDE.</td></tr>
+<tr><td>"Integrate Braintrust evals and tracing into their AI development and production workflows"</td><td><a href="#gate">A working release gate</a> on 39 cases and ten scorers, trace export, PII masking, and the delivery loop below.</td></tr>
+<tr><td>"Find practical workarounds to customer needs that may not be supported out of the box"</td><td><a href="#enterprise">Five workarounds I built</a> around the SDK.</td></tr>
+<tr><td>"Communicate clearly with engineers, executives, and security teams"</td><td><a href="#enterprise">The same account told three ways</a>, plus a business case an executive can change the numbers in.</td></tr>
+<tr><td>Bonus: production AI, evals, observability, Python, BYOC, enterprise identity and security</td><td>Python repo with CI; BYOC and cloud accounts in the book; a security view with the questions I would settle before rollout.</td></tr>
+<tr><td>"Consistently renewing and expanding"</td><td>Expansion signals in the book; <a href="#enterprise">ROI model</a> with every assumption visible.</td></tr></table></div></section>
+<section><h2>The loop I would put in front of a customer</h2><p class="sub">One delivery loop, so evals and tracing are one practice instead of two tools.</p>
+<div class="steps" style="grid-template-columns:repeat(6,1fr)">
+<div class="card"><b>1 Change</b><small>prompt, model or code</small></div><div class="card"><b>2 PR gate</b><small>eval vs baseline, blocks the merge</small></div><div class="card"><b>3 Staging run</b><small>experiment vs main, reviewed</small></div><div class="card"><b>4 Production</b><small>traces, masked, scored inline</small></div><div class="card"><b>5 Feedback</b><small>thumbs, worst conversations</small></div><div class="card"><b>6 Dataset</b><small>failures become cases; a person writes the expectation</small></div></div>
+<p class="note" style="margin-top:10px">Honest scope: the eval, scorers, gate, trace export and masking are real and tested. The Braintrust logging, dataset and PR-comment paths follow the SDK and CI action documentation and are tested with stand-ins; they have not been run against a live project. The account book and production week are synthetic.</p></section></div>
+
+<div class="panel" id="p-gate" role="tabpanel" hidden>
+<section><h2>The release gate</h2><p class="sub">Pick a scenario. Each failure is real: a real observation, changed the way a bad prompt or code change would change it, scored by the same scorers.</p>
 <div class="tabs" id="tabs"></div>
 <div class="card"><div class="gate"><div class="badge" id="badge"></div><div class="cats" id="cats"></div></div>
 <div class="story" id="story"></div><div class="pr" id="pr"></div></div></section>
+<section><h2>What each scorer thinks of each case</h2><p class="sub">39 cases by ten scorers. Grey means the case makes no claim on that dimension, so it is skipped, not counted as a pass. Click a row (or press Enter) for the conversation and its trace.</p>
+<div class="heat"><table id="heat"></table></div><div class="card detail" id="detail" hidden></div></section></div>
 
-<section><h2>2 · What each scorer thinks of each case</h2><p class="sub">Rows are the 39 cases, columns are ten scorers. Grey means the case makes no claim on that dimension, so it is skipped, not counted as a pass. Click a row for the conversation and its trace.</p>
-<div class="heat"><table id="heat"></table></div>
-<div class="card detail" id="detail" hidden></div></section>
+<div class="panel" id="p-book" role="tabpanel" hidden>
+<section><h2>A book of six accounts</h2><p class="warn"><b>Synthetic.</b> Invented customers and generated usage so the rules can be shown. The rules are real code (<code>braintrust_demo/account_book.py</code>) with tests. Click an account.</p>
+<div class="heat"><table class="m" id="book"></table></div>
+<div class="card" id="acct" style="margin-top:14px" hidden></div></section></div>
 
-<section><h2>3 · How I would put a customer on this</h2><p class="sub">The plan is written around one question, "can we ship this?", not a feature tour.</p>
-<div class="steps">
-<div class="card"><b>Days 0 to 10</b>Import their existing cases, run one experiment on today's prompt. That is the baseline. Win: someone besides the champion opens a failing row unaided.<br><small>Eval, dataset</small></div>
-<div class="card"><b>Days 10 to 30</b>Make it a release step on every pull request, compared with main. Turn on production logging with masking.<br><small>CI, tracing, masking</small></div>
-<div class="card"><b>Days 30 to 60</b>Thumbs up/down and cheap inline scores feed a weekly look at the worst conversations. Real failures become cases, with expectations written by whoever owns the policy.<br><small>Feedback, datasets</small></div>
-<div class="card"><b>Days 60 to 90</b>A second team reuses the scorers and the CI pattern. Finance and legal get a read-only view and become reviewers instead of the veto.<br><small>Expansion, governance</small></div></div>
-<p class="note" style="margin-top:12px">Full plan with stakeholders, discovery questions, account-health signals and risks: <a href="https://github.com/Coreibytes/support-agent-evals/blob/main/docs/braintrust/TAM_ONBOARDING.md">TAM_ONBOARDING.md</a> · code: <a href="https://github.com/Coreibytes/support-agent-evals">github.com/Coreibytes/support-agent-evals</a></p></section>
+<div class="panel" id="p-production" role="tabpanel" hidden>
+<section><h2>A production week where the average hides the problem</h2><p class="warn"><b>Synthetic.</b> Seven days of generated Northlight traffic with a model upgrade on day 5. The point is the reading, not the numbers.</p>
+<div class="grid2"><div class="card"><b>Guardrail fire rate, by day</b><div id="ch1"></div></div><div class="card"><b>Cost per conversation, by day</b><div id="ch2"></div></div></div>
+<div class="card" style="margin-top:14px"><b>What I would tell the champion</b><p id="reading"></p>
+<div class="grid2"><div><b>Guardrail reasons, days 1 to 4</b><div id="before"></div></div><div><b>Days 5 to 7</b><div id="after"></div></div></div>
+<b style="display:block;margin-top:12px">What I would do, in order</b><ul class="t" id="acts"></ul>
+<p class="note">When it stops being a working session: if the fix needs changes to how traces are ingested or scored at their volume, I would bring in an FDE or Engineering with this evidence attached, not a description.</p></div></section></div>
 
-<footer>The eval and the gate run end to end without an account. The logging, dataset and PR-comment paths follow the SDK and CI action documentation and are tested with stand-ins; they have not been run against a live Braintrust project. Timings are omitted because the offline run uses scripted model replies.</footer>
+<div class="panel" id="p-enterprise" role="tabpanel" hidden>
+<section><h2>The same account, told three ways</h2><div class="seg" id="aud" role="group" aria-label="Audience"></div><div class="card" id="audbody"></div></section>
+<section><h2>The business case, with every assumption visible</h2><p class="warn"><b>Illustrative.</b> Defaults are placeholders, not Braintrust or customer figures. The exercise is to replace each one with the customer's own number in the room.</p>
+<div class="grid2"><div class="card" id="roi-in"></div><div class="card" id="roi-out"></div></div></section>
+<section><h2>What the engagement looks like</h2><p class="sub">The posting says customers fund the role by buying a TAM engagement, so the engagement has to be something a customer can point at.</p>
+<div class="heat"><table class="m"><tr><th>Cadence</th><th>Deliverable</th><th>Measure</th></tr>
+<tr><td>Weekly, first 6 weeks</td><td>Working session with the engineers: one more service on tracing, one more scorer, one more case set</td><td>Share of production traces scored; repos gated on evals</td></tr>
+<tr><td>Biweekly after that</td><td>Usage and risk review from the book rules; the three worst conversations with a proposed fix</td><td>Time from regression to diagnosis</td></tr>
+<tr><td>Monthly</td><td>Written account note to the sponsor: what shipped, what the gate stopped, what it cost per conversation</td><td>Escaped regressions; cost per conversation</td></tr>
+<tr><td>Quarterly</td><td>Outcomes review and roadmap session; feedback carried to Product with customer evidence</td><td>Renewal and expansion readiness</td></tr>
+<tr><td>On demand</td><td>Escalation with an FDE or Engineering for deep or urgent work, time-boxed, with a written exit criterion</td><td>Issue closed against its criterion</td></tr></table></div></section>
+<section><h2>Five workarounds, built rather than described</h2>
+<div class="steps" style="grid-template-columns:repeat(5,1fr)">
+<div class="card"><b>Own telemetry</b>The agent already emitted its own spans. An adapter maps them to Braintrust spans with tokens, cost and rule ids, so nobody re-instruments.</div>
+<div class="card"><b>Keyless gate</b>The pass/fail decision runs locally; logging is a separate step. A fork or an expired key cannot switch the release gate off.</div>
+<div class="card"><b>Regression baseline</b>A committed scorer baseline with an allowed drop, because "no worse than last time" is how teams actually release.</div>
+<div class="card"><b>Masking twice</b>Redaction when spans are built, and again in the SDK's masking function, tested to show nothing raw leaves.</div>
+<div class="card"><b>Promote, don't auto-add</b>Bad production conversations become candidate cases with no expected value; a policy owner writes it. Keeps the dataset trustworthy.</div></div></section></div>
+
+<footer>Portfolio demo by Habib Ferdous · <a href="https://github.com/Coreibytes/support-agent-evals">code</a> · <a href="https://github.com/Coreibytes/support-agent-evals/blob/main/docs/braintrust/TAM_ONBOARDING.md">written onboarding plan</a>. Customers, usage and production traffic here are synthetic. The offline eval uses scripted model replies, so timings are omitted.</footer>
 </main>
 <script src="data.js"></script>
 <script>
@@ -85,8 +147,8 @@ function render(){const v=view();
  const dims=D.dimensions;let h='<tr><th class="l">case</th>'+dims.map(d=>`<th>${NICE[d]}</th>`).join("")+'<th class="cp">case pass</th></tr>',last="";
  for(const c of v.rows){if(c.category!==last){last=c.category;h+=`<tr class="cathead"><td colspan="${dims.length+2}">${last}</td></tr>`}
   const cell=s=>s==null?'<span class="dot n"></span>':`<span class="dot ${s?"p":"f"}"></span>`;
-  h+=`<tr class="case ${sel===c.id?"sel":""}" data-id="${c.id}"><td class="l">${c.id.replace(/_/g," ")}</td>`+dims.map(d=>`<td>${cell(c.scores[d])}</td>`).join("")+`<td class="cp">${cell(c.failures.length?0:1)}</td></tr>`}
- $("heat").innerHTML=h;$("heat").querySelectorAll("tr.case").forEach(r=>r.onclick=()=>{sel=r.dataset.id;render();showDetail(v.rows.find(x=>x.id===sel));$("detail").scrollIntoView({behavior:"smooth",block:"nearest"})});
+  h+=`<tr class="case ${sel===c.id?"sel":""}" tabindex="0" data-id="${c.id}"><td class="l">${c.id.replace(/_/g," ")}</td>`+dims.map(d=>`<td>${cell(c.scores[d])}</td>`).join("")+`<td class="cp">${cell(c.failures.length?0:1)}</td></tr>`}
+ $("heat").innerHTML=h;$("heat").querySelectorAll("tr.case").forEach(r=>{const go=()=>{sel=r.dataset.id;render();showDetail(v.rows.find(x=>x.id===sel));$("detail").scrollIntoView({behavior:"smooth",block:"nearest"})};r.onclick=go;r.onkeydown=e=>{if(e.key==="Enter")go()}});
  if(sel)showDetail(v.rows.find(x=>x.id===sel));else if(v.pl){sel=v.pl.case;render();}}
 function showDetail(c){if(!c)return;const el=$("detail");el.hidden=false;
  const col={task:"var(--task)",llm:"var(--llm)",tool:"var(--tool)",function:"var(--fn)"};
@@ -95,5 +157,35 @@ function showDetail(c){if(!c)return;const el=$("detail");el.hidden=false;
  el.innerHTML=`<div><h2 style="font-size:16px">${c.id.replace(/_/g," ")}</h2><div class="chips"><span>${c.category}</span><span>${c.role}</span><span>tier ${c.tier}</span><span>${c.model_calls} model calls</span>${c.escalated?"<span>handed to a person</span>":""}${c.refunded?`<span>refunded $${c.refunded}</span>`:""}${c.rules.map(r=>`<span class="r">${r}</span>`).join("")}${c.guardrail_events.map(g=>`<span class="g">${esc(g)}</span>`).join("")}</div>
  <div class="bubble"><small>Customer (personal data already masked on this page)</small>${esc(c.user)}</div><div class="bubble a"><small>Agent</small>${esc(c.answer)}</div>${why}</div>
  <div><h2 style="font-size:16px">Trace</h2><p class="note" style="margin:0 0 6px">Spans as exported to Braintrust: <span style="color:var(--task)">task</span>, <span style="color:var(--llm)">llm</span> with tokens and cost, <span style="color:var(--tool)">tool</span>, and <span style="color:var(--fn)">function</span> for policy and guardrail checks with the rule that decided.</p>${sp}</div>`}
-render();
+
+const TABS=[["overview","Overview"],["gate","Release gate"],["book","Book of accounts"],["production","Production patterns"],["enterprise","Enterprise pitch"]];
+function nav(){const id=(location.hash||"#overview").slice(1);const t=TABS.find(x=>x[0]===id)?id:"overview";
+ $("nav").innerHTML=TABS.map(([k,n])=>`<button role="tab" aria-selected="${k===t}" data-k="${k}">${n}</button>`).join("");
+ $("nav").querySelectorAll("button").forEach(b=>b.onclick=()=>{location.hash=b.dataset.k});
+ document.querySelectorAll(".panel").forEach(p=>p.hidden=p.id!=="p-"+t);window.scrollTo({top:0})}
+addEventListener("hashchange",nav);
+const HL={"at risk":"risk","watch":"watch","healthy":"healthy"};let acc=null;
+function spark(v,w=110,h=26){const m=Math.max(...v,1),p=v.map((y,i)=>[i*(w/(v.length-1)),h-2-(y/m)*(h-4)]);return`<svg width="${w}" height="${h}" role="img" aria-label="experiments per week, 12 weeks"><polyline fill="none" stroke="#14284b" stroke-width="1.6" points="${p.map(q=>q.join(",")).join(" ")}"/></svg>`}
+function renderBook(){let h='<tr><th>Account</th><th>Health</th><th>Experiments / week (12 wks)</th><th>Scored</th><th>Gated in CI</th><th>Deployment</th><th>Renewal</th></tr>';
+ D.book.forEach((a,i)=>h+=`<tr class="acct" tabindex="0" data-i="${i}"><td><b>${a.name}</b><br><small style="color:var(--mut)">${a.segment}${a.demo_account?" · the demo account":""}</small></td><td><span class="h ${HL[a.health]}">${a.health}</span></td><td>${spark(a.experiments_weekly)}</td><td>${pct(a.scorer_coverage)}</td><td>${pct(a.ci_gated)}</td><td>${a.deployment}</td><td>${a.days_to_renewal} days</td></tr>`);
+ $("book").innerHTML=h;$("book").querySelectorAll(".acct").forEach(r=>{const go=()=>{acc=+r.dataset.i;showAcct()};r.onclick=go;r.onkeydown=e=>{if(e.key==="Enter")go()}});
+ acc=0;showAcct()}
+function showAcct(){const a=D.book[acc],el=$("acct");el.hidden=false;
+ el.innerHTML=`<h2 style="font-size:16px">${a.name}: why it is ${a.health}, and what I would do</h2>`+(a.flags.length?a.flags.map(f=>`<div class="flag ${f.severity}"><b>${f.id.replace(/_/g," ")}</b>${esc(f.evidence)}<br><small>Next: ${esc(f.action)}</small></div>`).join(""):"<p>No rule fires. Keep the cadence; ask about the next team.</p>")}
+function line(vals,fmt,w=420,h=150){const m=Math.max(...vals)*1.15,n=vals.length,bw=w/n;
+ return`<svg viewBox="0 0 ${w} ${h+22}" width="100%" role="img">`+vals.map((v,i)=>`<rect class="bar ${i>=4?"hi":""}" x="${i*bw+8}" y="${h-(v/m)*h}" width="${bw-16}" height="${(v/m)*h}"><title>${D.production.days[i].day}: ${fmt(v)}</title></rect><text x="${i*bw+bw/2}" y="${h+14}" text-anchor="middle">${i+1}</text><text x="${i*bw+bw/2}" y="${h-(v/m)*h-4}" text-anchor="middle">${fmt(v)}</text>`).join("")+`</svg>`}
+function renderProd(){const P=D.production;$("ch1").innerHTML=line(P.days.map(d=>d.guardrail_rate),v=>(v*100).toFixed(1)+"%");$("ch2").innerHTML=line(P.days.map(d=>d.cost_per_conversation),v=>"$"+v.toFixed(4));
+ $("reading").textContent=P.event.day+": "+P.event.what+". "+P.reading;
+ const lst=a=>"<ul class='t'>"+a.map(([k,v])=>`<li>${esc(k)}: <b>${v}</b></li>`).join("")+"</ul>";$("before").innerHTML=lst(P.patterns_before);$("after").innerHTML=lst(P.patterns_after);
+ $("acts").innerHTML=P.actions.map(a=>`<li>${esc(a)}</li>`).join("")}
+const AUD={eng:["Engineering lead","<ul class='t'><li><b>What they need:</b> to ship faster without a 2 a.m. page.</li><li><b>Show:</b> the PR gate, the diff between two experiments, a failing row with its reason and trace.</li><li><b>Ask:</b> last time a prompt or model change broke something, how long until you knew?</li><li><b>Win:</b> a pull request blocked or approved on a score, and the author argues with the scorer instead of the process.</li></ul>"],
+ exec:["Executive sponsor","<ul class='t'><li><b>What they need:</b> proof the agent is under control and getting cheaper to run, not a tool tour.</li><li><b>Show:</b> release frequency, regressions caught before customers saw them, cost per conversation, the business case below.</li><li><b>Ask:</b> what would make you pull a release you already built?</li><li><b>Win:</b> a monthly one-page note they forward unprompted.</li></ul>"],
+ sec:["Security and legal","<ul class='t'><li><b>What they need:</b> to know what leaves their boundary and who can see it.</li><li><b>Show:</b> the masking test (card, SSN and email never reach an exported span), the keyless gate (the secret never touches the step that decides pass or fail), the tamper-evident audit chain in the agent.</li><li><b>Questions I would settle from Braintrust's security documentation before rollout, not assume:</b> where data is stored and for how long; cloud versus BYOC data plane; SSO and role-based access; who at the vendor can see customer traces and under what process; what the logging path does when a key expires.</li><li><b>Win:</b> a review that ends in conditions the customer can meet, not a stall.</li></ul>"]};
+let aud="eng";function renderAud(){$("aud").innerHTML=Object.entries(AUD).map(([k,v])=>`<button aria-pressed="${k===aud}" data-k="${k}">${v[0]}</button>`).join("");$("aud").querySelectorAll("button").forEach(b=>b.onclick=()=>{aud=b.dataset.k;renderAud()});$("audbody").innerHTML=AUD[aud][1]}
+const IN=[["rel","Releases per year",12,200,48,1,v=>v],["esc","Share of releases that ship a customer-visible regression, without evals",0.01,0.5,0.15,0.01,v=>pct(v)],["catch","Share of those the gate would catch",0.1,1,0.7,0.05,v=>pct(v)],["cost","Cost of one customer-visible incident ($)",5000,500000,60000,5000,v=>"$"+v.toLocaleString()],["hrs","Manual QA hours per release today",2,120,24,1,v=>v+" h"],["rate","Loaded engineering cost ($/hour)",50,300,120,5,v=>"$"+v],["auto","Share of that QA the evals replace",0.1,0.9,0.5,0.05,v=>pct(v)],["plat","Annual platform and engagement cost ($)",10000,1000000,150000,10000,v=>"$"+v.toLocaleString()]];
+const val={};function renderROI(){$("roi-in").innerHTML="<b>Change any number</b>"+IN.map(([k,l,mn,mx,d,st,f])=>{val[k]=val[k]??d;return`<div class="slider"><label for="r-${k}">${l}</label><input id="r-${k}" type="range" min="${mn}" max="${mx}" step="${st}" value="${val[k]}"><output id="o-${k}">${f(val[k])}</output></div>`}).join("");
+ IN.forEach(([k,,,,,,f])=>{$("r-"+k).oninput=e=>{val[k]=+e.target.value;$("o-"+k).textContent=f(val[k]);calc()}});calc()}
+function calc(){const v=val,inc=v.rel*v.esc*v.catch,avoid=inc*v.cost,hrs=v.rel*v.hrs*v.auto,save=hrs*v.rate,tot=avoid+save,net=tot-v.plat;
+ $("roi-out").innerHTML=`<b>What it adds up to</b><p class="big">${net>=0?"+":"-"}$${Math.abs(Math.round(net)).toLocaleString()} <small style="font-size:14px;font-weight:400">net per year</small></p><ul class="t"><li>${inc.toFixed(1)} incidents avoided per year, worth $${Math.round(avoid).toLocaleString()}</li><li>${Math.round(hrs).toLocaleString()} QA hours returned, worth $${Math.round(save).toLocaleString()}</li><li>Platform and engagement cost: $${v.plat.toLocaleString()}</li><li>Payback: ${tot>0?(v.plat/tot*12).toFixed(1)+" months":"not within a year"}</li></ul><p class="note">Avoided incidents = releases × share that regress × share the gate catches. Hours returned = releases × QA hours × share replaced. Nothing else is counted: no faster time to market, no churn effect. Those are conversations, not formulas.</p>`}
+nav();render();renderBook();renderProd();renderAud();renderROI();
 </script></body></html>

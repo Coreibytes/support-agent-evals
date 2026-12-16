@@ -2,6 +2,8 @@
 
 **Portfolio demo by Habib Ferdous, December 2026.** Northlight is a fictional store and everything here runs on synthetic data. I wrote this the way I would prepare a technical account plan for a customer who already has an agent in production and no way to prove a change is safe. It is built against the Braintrust Python SDK (`braintrust` 0.58, `autoevals`) and the `bt` CLI. The eval and gate run end to end without an account; the logging, dataset and PR-comment paths are written to the SDK and CI action documentation and are covered by tests with stand-ins, **but I have not run them against a live Braintrust project**. Whoever picks this up first should run `make bt-dataset` and a keyed `make bt-eval` and check the first experiment in the UI.
 
+Interactive version (gate, book of accounts, production patterns, business case): https://coreibytes.github.io/support-agent-evals/
+
 ## The customer in one paragraph
 
 Northlight has a support agent that touches refunds and personal data. Engineering ships prompt and model changes weekly. Finance and legal each have one veto and no way to see what a change did. Today the "eval" is a script that returns pass or fail, so a regression is a number nobody can open. They do not have a Braintrust problem yet. They have a *release confidence* problem, and Braintrust is how it gets solved. That framing decides everything below: the first thirty days sell the answer to "can we ship this?", not features.

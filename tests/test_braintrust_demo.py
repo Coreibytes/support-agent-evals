@@ -155,3 +155,17 @@ def test_site_data_is_built_from_the_real_run_and_planted_failures_trip_the_gate
     assert all(not r["failures"] for r in rows)
     scen = planted(cases, obs, rows)
     assert len(scen) == 3 and all(p["gate"] and p["failures"] for p in scen)
+
+
+def test_account_book_rules_are_deterministic_and_explainable():
+    from braintrust_demo.account_book import book, flags, production_week
+    b1, b2 = book(), book()
+    assert b1 == b2 and 5 <= len(b1) <= 10
+    by = {a["name"]: a for a in b1}
+    assert by["Orchard Health"]["health"] == "at risk" and by["Northlight Supply"]["health"] == "healthy"
+    assert all(f["evidence"] and f["action"] for a in b1 for f in a["flags"])
+    quiet = {"experiments_weekly": [9, 8, 8, 7, 7, 6, 5, 4, 3, 2, 1, 0], "scorer_coverage": 0.8, "ci_gated": 0.8,
+             "days_to_renewal": 60, "days_since_exec_contact": 5, "trend": 0.1}
+    assert {f["id"] for f in flags(quiet)} >= {"usage_decline", "gone_quiet"}
+    p = production_week()
+    assert p["synthetic"] and p["days"][4]["guardrail_rate"] > 2 * p["days"][3]["guardrail_rate"]
