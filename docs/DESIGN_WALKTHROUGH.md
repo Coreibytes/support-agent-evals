@@ -8,7 +8,7 @@ How to use this: each section is one decision, what I chose, what I rejected and
 
 **Rejected.** "Put the policy in the system prompt and trust the model." It fails on three fronts: it is not testable without the model, it changes when the model changes, and an injected instruction can override it. Prompts are for behaviour and tone; code is for rules.
 
-**Follow-up.** *How do you change a rule?* A pull request to `policy.json` that CI validates (`scripts/check_config.py`) and that the eval suite exercises. The audit record names the policy version, so every past decision is reproducible.
+**Follow-up.** *How do you change a rule?* A pull request to `policy.json` that CI validates (`scripts/check_config.py`) and that the eval suite exercises. Each audit record names the rule that made the decision, and the policy file's history in git shows what that rule said at the time.
 
 ## 2. Allow, deny, require_approval
 

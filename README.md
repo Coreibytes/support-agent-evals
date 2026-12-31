@@ -3,8 +3,21 @@
 **Portfolio demo by Habib Ferdous, December 2026.** The store, customers and orders are fictional. Nothing here is a client's data or a client's number. What it shows is how I build an agent that a business can actually put in front of customers: policy enforced in code, money and personal data under control, every decision explainable, cost and outages handled, and a regression suite that blocks the merge when safety slips.
 
 [![ci](https://github.com/Coreibytes/support-agent-evals/actions/workflows/ci.yml/badge.svg)](https://github.com/Coreibytes/support-agent-evals/actions/workflows/ci.yml)
+[![Live walkthrough](https://img.shields.io/badge/live%20walkthrough-open%20it-2f5bd2)](https://coreibytes.github.io/support-agent-evals/)
 
-**Demo page:** [coreibytes.github.io/support-agent-evals](https://coreibytes.github.io/support-agent-evals/). Replay the 39 recorded conversations, try the refund rules and tamper with an audit log in your browser. The model replies are scripted and the store is made up. The page's source is in `site/`.
+## See it in five minutes
+
+**[Open the live walkthrough](https://coreibytes.github.io/support-agent-evals/).** It explains the agent the way you would explain it to a support, finance, security and IT team: what it controls, what happens to the hard cases, and what it would cost at your volume. It runs in your browser with nothing to install. The model replies are scripted and the store is made up, and each page says which parts are built and which are only proposed. The page's source is in `site/`.
+
+| If your question is | Start here |
+| --- | --- |
+| Is it safe in front of customers, and what will it cost? | [Overview](https://coreibytes.github.io/support-agent-evals/#start) and [Rollout and cost](https://coreibytes.github.io/support-agent-evals/#rollout) |
+| What happens to the hard cases, and what lands on my team? | [A refund that needs a person](https://coreibytes.github.io/support-agent-evals/#run-refund-outside-window) and [Questions for support](https://coreibytes.github.io/support-agent-evals/#team-operations) |
+| Can it be tricked, and does personal data leak? | [A planted instruction never reaches the model](https://coreibytes.github.io/support-agent-evals/#run-injection-in-order-notes) and [Questions for security](https://coreibytes.github.io/support-agent-evals/#team-security) |
+| Who controls the money, and can you prove what happened? | [Tamper with an audit log](https://coreibytes.github.io/support-agent-evals/#audit-refund-in-policy) and [Questions for finance](https://coreibytes.github.io/support-agent-evals/#team-finance) |
+| How does it connect to our systems, and how is it run? | [Where it plugs into your systems](https://coreibytes.github.io/support-agent-evals/#team-plugs) and [How it is built](https://coreibytes.github.io/support-agent-evals/#build) |
+
+The rollout page is a proposed path from pilot to production in five steps, each with a gate. The cost page is a simulation from recorded token counts and placeholder prices, with inputs you can change. Neither is work done for a client.
 
 ## The two-minute case study
 

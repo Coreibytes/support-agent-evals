@@ -22,8 +22,8 @@ jobs:
         run: python -m scripts.build_site_data --check
       - uses: actions/setup-node@v4
         with: {node-version: "20"}
-      - name: Demo page rules match the Python
-        run: node --test tests/site/engine_parity.test.cjs
+      - name: Demo page rules match the Python, the cost calculator is right, and the page copy is true to the repo
+        run: node --test tests/site/engine_parity.test.cjs tests/site/forecast.test.cjs tests/site/content.test.cjs
       - name: Publish eval report
         if: always()
         uses: actions/upload-artifact@v4

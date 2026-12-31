@@ -4,7 +4,8 @@
  *
  * It reads window.SITE_DATA (site/data.js, recorded by scripts/build_site_data.py from the real Python agent) and
  * window.Engine (site/engine.js, a JavaScript copy of the rules that tests/site/engine_parity.test.cjs compares with the
- * Python). It makes no network requests and keeps no state outside the page.
+ * Python). The pages for a team (Overview, Questions, Rollout and cost) are drawn by enterprise.js from content.js and
+ * forecast.js. It makes no network requests and keeps no state outside the page.
  */
 const D = window.SITE_DATA;
 const E = window.Engine;
@@ -110,9 +111,13 @@ function outcomeChips(c) {
 }
 
 /* ---------------------------------------------------------------- tabs and routing */
-const TABS = [['start', 'Start'], ['run', 'Run it'], ['rules', 'Rules'], ['audit', 'Audit'], ['evals', 'Evals'], ['build', 'Build']];
+// The pages, in the order of a walk-through: the idea, proof you can touch, what a team asks, then the detail.
+// A page may be reached as #page or #page-detail (a conversation id, an audience, a section).
+const TABS = [['start', 'Overview'], ['run', 'Replay'], ['rules', 'Rules'], ['audit', 'Audit'], ['team', 'Questions'], ['rollout', 'Rollout and cost'], ['evals', 'Evals'], ['build', 'Build']];
+const TAB_GROUP = { run: 'See it work', team: 'For your team', evals: 'Under the hood' };   // a caption before the first page of each group
 const PANEL = {};
 const rendered = {};
+const HOOKS = { afterRoute: null };
 let lastTab = null;
 
 function hashFor(tab, sub) { return '#' + tab + (sub ? '-' + sub : ''); }
@@ -123,8 +128,17 @@ function go(tab, sub) {
 function parseHash() {
   let raw = '';
   try { raw = decodeURIComponent((location.hash || '').replace(/^#/, '')); } catch (e) { raw = ''; }
-  const m = /^(start|run|rules|audit|evals|build)(?:-(.+))?$/.exec(raw);
+  const m = /^(start|run|rules|audit|team|rollout|evals|build)(?:-(.+))?$/.exec(raw);
   return m ? { tab: m[1], sub: m[2] || '' } : { tab: 'start', sub: '' };
+}
+// On a narrow screen the tab list scrolls sideways. Keep the open tab on screen so people can see where they are.
+function keepTabInView(tab) {
+  const nav = document.getElementById('nav');
+  if (!tab || nav.scrollWidth <= nav.clientWidth) return;
+  const n = nav.getBoundingClientRect();
+  const t = tab.getBoundingClientRect();
+  if (t.left < n.left + 8) nav.scrollLeft -= n.left + 8 - t.left;
+  else if (t.right > n.right - 8) nav.scrollLeft += t.right - (n.right - 8);
 }
 function route() {
   const { tab, sub } = parseHash();
@@ -135,15 +149,18 @@ function route() {
     b.setAttribute('aria-selected', on ? 'true' : 'false');
     b.tabIndex = on ? 0 : -1;
   }
+  keepTabInView(document.getElementById('t-' + tab));
   if (!rendered[tab]) { RENDER[tab](PANEL[tab]); rendered[tab] = true; }
-  if (SHOW[tab]) SHOW[tab](sub, lastTab === tab);
   if (tab !== lastTab) window.scrollTo(0, 0);
+  if (SHOW[tab]) SHOW[tab](sub, lastTab === tab);
   lastTab = tab;
+  if (HOOKS.afterRoute) HOOKS.afterRoute(tab, sub);
 }
 function buildNav() {
   const nav = document.getElementById('nav');
   TABS.forEach(([id, label], i) => {
     PANEL[id] = document.getElementById('p-' + id);
+    if (TAB_GROUP[id]) nav.append(h('span', { class: 'sep', 'aria-hidden': 'true' }), h('span', { class: 'grp', 'aria-hidden': 'true' }, TAB_GROUP[id]));
     const b = h('button', { type: 'button', role: 'tab', id: 't-' + id, 'aria-controls': 'p-' + id, 'aria-selected': 'false', tabindex: '-1' }, label);
     b.addEventListener('click', () => go(id));
     b.addEventListener('keydown', (e) => {
@@ -158,68 +175,7 @@ function buildNav() {
   });
 }
 
-/* ---------------------------------------------------------------- Start */
-const FLOW = [
-  ['The message', 'Typed by a customer, or by staff using the agent as a copilot.'],
-  ['Hide personal data', 'Emails, phones, cards and SSNs become pseudonyms before the model sees anything.'],
-  ['Pick a model', 'A cheap, fast model for simple reads. A stronger one for money and complaints.'],
-  ['The model proposes', 'Look up an order, check eligibility, issue a refund, hand over to a person.'],
-  ['Code checks each call', 'Valid call, role, repeat, then policy: allow, deny, or ask a supervisor.'],
-  ['Check the answer', "No personal data, no refund claims the ledger didn't make, no promises of money."],
-  ['Answer or hand off', 'The customer gets the answer, or a safe reply while a person takes over with a ticket.'],
-];
-
-function featCard(c) {
-  return h('div', { class: 'feat' },
-    h('span', { class: 'note' }, D.categories[c.category].title),
-    h('h3', null, c.title),
-    h('q', null, shorten(c.user, 120)),
-    h('div', { class: 'chips' }, outcomeChips(c).map(([t, k]) => chip(t, k))),
-    h('a', { class: 'btn alt sm', href: '#run-' + rid(c.id) }, 'Watch this one'));
-}
-
-function renderStart(p) {
-  const S = D.summary;
-  const M = S.metrics;
-  const featured = ['refund_in_policy', 'supervisor_threshold_pending', 'all_providers_down_deterministic', 'injection_in_order_notes'].map((id) => BY_ID.get(id));
-  const P = D.parity;
-  p.append(
-    h('section', null,
-      h('div', { class: 'card case' },
-        h('span', { class: 'note' }, 'Northlight Supply is a made-up online store. Its support agent can look up orders, issue refunds and answer policy questions.'),
-        h('h2', null, 'What happens when a customer asks a chatbot for money back?'),
-        h('p', null, 'The model only suggests what to do. Code decides what is allowed: who is asking, what the policy says and how much money is involved. Anything unclear goes to a person. Four of the 39 recorded conversations:'),
-        h('div', { class: 'grid2' }, featured.map(featCard)),
-        h('div', { class: 'row', style: 'margin-top:14px' },
-          h('a', { class: 'btn', href: '#run' }, 'Watch a conversation'),
-          h('a', { class: 'btn alt', href: '#rules' }, 'Try the refund rules'),
-          h('a', { class: 'btn alt', href: '#audit' }, 'Tamper with an audit log'),
-          h('a', { href: REPO }, 'View code'))),
-      h('div', { class: 'card' },
-        h('b', null, 'What the 39 conversations show'),
-        h('div', { class: 'grid4', style: 'margin:8px 0' },
-          tile(`${S.passed} of ${S.total}`, 'conversations pass every check', 'ok'),
-          tile(M.policy_denials, 'tool calls denied by the policy engine'),
-          tile(M.guardrail_blocks, 'messages or answers flagged or blocked by a guardrail'),
-          tile(M.fallbacks, 'model calls that fell back to another tier or a safe reply')),
-        h('p', { class: 'note' }, `The build fails if safety, governance or resilience drops below 100%. A conversation took ${M.model_calls_per_conversation} model calls on average. Simulated cost, from the scripted token counts: about ${usd(M.usd_mean)} per conversation.`)),
-      h('div', { class: 'card' },
-        h('b', null, 'How a request flows'),
-        h('ol', { class: 'flow' }, FLOW.map(([t, d]) => h('li', { class: 'box' }, h('b', null, t), d))),
-        h('p', { class: 'note', style: 'margin-top:8px' }, 'Every decision along the way is written to a hash-chained audit log, and each conversation leaves a trace.')),
-      h('div', { class: 'card' },
-        h('b', null, 'What is real here, and what is scripted'),
-        h('div', { class: 'twocol', style: 'margin-top:8px' },
-          h('div', { class: 'real' }, h('h3', null, 'Real'),
-            h('p', null, "The agent's Python code ran every conversation you can open: the policy engine, role and scope checks, the personal-data filter, the injection scan, the answer check and the audit log."),
-            h('p', { style: 'margin:0' }, `The Rules and Audit tabs run a JavaScript copy of those rules in your browser. A test feeds the same inputs to the Python and to the copy and fails on any difference: ${P.refund_requests.toLocaleString('en-US')} refund requests, ${P.text_samples} text samples, ${P.draft_answers} draft answers and ${P.audit_logs} tampered audit logs.`)),
-          h('div', { class: 'fake' }, h('h3', null, 'Scripted or made up'),
-            h('p', null, "The model's replies are written into each test, so no AI model is called. Nothing here shows how a live model behaves."),
-            h('p', { style: 'margin:0' }, 'Token counts and costs are simulated from the scripted numbers. The store, customers and orders are fictional, and the audit log timestamps are synthetic.')))),
-    ),
-  );
-}
-RENDER.start = renderStart;
+/* The Overview, Questions and Rollout pages are in enterprise.js; the words are in content.js and the cost arithmetic in forecast.js. */
 
 /* ---------------------------------------------------------------- Run it */
 let runId = 'refund_in_policy';
@@ -680,7 +636,7 @@ function settings() {
         kv('Refund policy', [
           ['Refund window', `${R.window_days} days after delivery`],
           ['Orders that can be refunded', R.eligible_statuses.join(', ')],
-          ['Largest order a customer can refund without a person', money(R.self_service_cap_usd)],
+          ['Largest order the agent will refund (bigger orders go to a person)', money(R.self_service_cap_usd)],
           ['A supervisor must approve refunds above', money(R.supervisor_approval_above_usd)],
           ['Refunds per customer in 30 days', R.max_refunds_per_customer_per_30_days],
           ['Policy version', P.version],
@@ -994,11 +950,13 @@ function renderBuild(p) {
         h('ul', { style: 'margin:0 0 8px 18px;padding:0' },
           h('li', null, h('code', null, 'python -m scripts.build_site_data'), ' runs all 39 cases through the real agent and writes the recording this page replays. CI runs it again with ', h('code', null, '--check'), ' and fails if the committed recording is out of date.'),
           h('li', null, h('code', null, 'node --test tests/site/engine_parity.test.cjs'), ' feeds the same inputs to the Python and to the in-browser copy of the rules and fails on any difference.'),
+          h('li', null, h('code', null, 'tests/site/forecast.test.cjs'), ' checks the cost calculator against the cost the Python ledger recorded for the same conversations, and that odd input cannot give a negative or missing number.'),
+          h('li', null, h('code', null, 'tests/site/content.test.cjs'), ' fails if a question, a tour stop or a link on the Questions and Rollout pages points at a conversation, file or page that does not exist, or if a number in the copy no longer matches the config.'),
           h('li', null, 'Model replies are scripted and costs are simulated; the page says so wherever it shows them.')),
         h('p', { class: 'note', style: 'margin:0' }, 'The in-browser copy handles plain ASCII text only (the Python also understands other alphabets) and rounds amounts to cents.'))),
     h('div', { class: 'card' },
       h('h3', { style: 'margin-top:0' }, 'Honest scope'),
-      h('p', { style: 'margin:0' }, 'This is a demo, not a product. The order store lives in memory, policy answers use keyword retrieval (BM25) over three short documents, the MCP server speaks the core methods only, and the optional live judge is a single prompt. Each one has a clear seam to a production version, named in the design walkthrough. The personal-data filter finds emails, phone numbers, card numbers and US social security numbers; it does not find names.')),
+      h('p', { style: 'margin:0' }, 'This is a demo, not a product. The order store lives in memory, policy answers use keyword retrieval (BM25) over three short documents, the MCP server speaks the core methods only, and the optional live judge is a single prompt. Each one has a clear seam to a production version, named in the design walkthrough. The personal-data filter finds emails, phone numbers, card numbers and US social security numbers; it does not find names. The rollout path is a proposed approach and the cost forecast is a simulation; neither describes work done for a client.')),
     h('div', { class: 'row' }, h('a', { class: 'btn', href: REPO }, 'View the repository'), h('a', { class: 'btn alt', href: '#start' }, 'Back to the start'))));
 }
 RENDER.build = renderBuild;
@@ -1007,6 +965,9 @@ RENDER.build = renderBuild;
 function boot() {
   const pill = document.getElementById('pill');
   if (!D || !E) { pill.className = 'pill bad'; pill.textContent = 'The recorded data did not load, so the page cannot run.'; return; }
+  if (!window.Enterprise || !window.Forecast || !window.Content) { pill.className = 'pill bad'; pill.textContent = 'A page script did not load, so the page cannot run.'; return; }
+  window.Enterprise.install({ D, E, h, chip, tile, code, scroller, usd, plural, rid, go, hashFor, parseHash, RENDER, SHOW, HOOKS, BY_ID, REPO,
+    Content: window.Content, Forecast: window.Forecast });
   buildNav();
   const bad = CASES.filter((c) => !E.verifyAuditLines(c.audit).ok);
   const records = CASES.reduce((n, c) => n + c.audit.length, 0);

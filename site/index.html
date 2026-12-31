@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Northlight support agent · portfolio demo</title>
-<meta name="description" content="Replay 39 recorded conversations from a made-up store's support agent: refunds, supervisor approvals, personal-data filtering, outages and a tamper-evident audit log. Model replies are scripted.">
+<title>Governed support agent · portfolio demo</title>
+<meta name="description" content="A portfolio demo of an AI support agent that handles refunds inside limits a business sets. Replay 39 recorded conversations, try the rules, tamper with an audit log, read the questions a team will ask and test a cost forecast. The store is made up and the model replies are scripted.">
 <style>
 :root{--navy:#14284b;--ink:#1d2433;--mut:#5b6577;--line:#e3e7ee;--bg:#f6f8fb;--ok:#156846;--okbg:#e3f4ec;--bad:#b5332a;--badbg:#fbe8e6;--warn:#805600;--warnbg:#fff3d6;--acc:#2f5bd2;--accbg:#eaf0fd}
 *{box-sizing:border-box}
@@ -26,7 +26,8 @@ p{margin:0 0 10px}
 .note{font-size:13px;color:var(--mut)}
 .card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px;margin:0 0 12px}
 .card>:last-child{margin-bottom:0}
-.nav{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid var(--line)}
+.stick{position:sticky;top:0;z-index:5;background:#fff}
+.nav{background:#fff;border-bottom:1px solid var(--line)}
 .nav .wrap{display:flex;gap:2px;overflow:auto}
 .nav button{font:inherit;border:0;background:none;padding:12px 13px;cursor:pointer;color:var(--mut);border-bottom:3px solid transparent;white-space:nowrap;min-height:44px}
 .nav button[aria-selected=true]{color:var(--navy);font-weight:600;border-bottom-color:var(--navy)}
@@ -91,7 +92,7 @@ textarea{min-height:84px;resize:vertical}
 
 /* run it */
 .run-grid{display:grid;grid-template-columns:290px minmax(0,1fr);gap:18px;align-items:start}
-.caselist{position:sticky;top:58px;max-height:calc(100vh - 74px);overflow:auto;padding:0 4px 12px 0}
+.caselist{position:sticky;top:calc(var(--stick,49px) + 9px);max-height:calc(100vh - var(--stick,49px) - 25px);overflow:auto;padding:0 4px 12px 0}
 .caselist h3{margin:14px 0 2px}
 .caselist h3:first-child{margin-top:0}
 .caselist a{display:block;text-decoration:none;color:var(--ink);padding:6px 9px;border-radius:8px;font-size:14px;line-height:1.3;border:1px solid transparent}
@@ -128,7 +129,7 @@ textarea{min-height:84px;resize:vertical}
 .spans td{padding:3px 6px;font-size:12.5px}
 .pn{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 0}
 .pn a{flex:1 1 240px}
-#detail{scroll-margin-top:56px}
+#detail{scroll-margin-top:calc(var(--stick,49px) + 7px)}
 .scroll table.kvt{min-width:0}
 .kvt td{overflow-wrap:anywhere}
 
@@ -156,6 +157,63 @@ textarea{min-height:84px;resize:vertical}
 .matrix td:first-child,.matrix th:first-child{text-align:left}
 .pickrow{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px}
 .pickrow .btn.alt[aria-pressed=true]{background:var(--accbg);border-color:var(--acc);color:var(--navy);font-weight:600}
+/* pages for a team: overview, questions, rollout and cost */
+section[id],article[id]{scroll-margin-top:calc(var(--stick,49px) + 8px)}
+.nav .sep{flex:none;width:1px;background:var(--line);margin:9px 6px}
+.nav .grp{flex:none;align-self:center;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);white-space:nowrap;padding:0 4px 0 2px}
+@media(max-width:900px){.nav .grp{display:none}}
+.hdr-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.hdr-row .pill{margin:0}
+.tourbar{background:var(--accbg);border-bottom:1px solid #c5d3f3}
+.tourbar .wrap{display:flex;gap:6px 14px;align-items:center;justify-content:space-between;padding-top:6px;padding-bottom:6px;font-size:14px}
+.tourbar .ttxt{flex:1 1 0;min-width:0;display:flex;flex-wrap:wrap;gap:0 12px;align-items:baseline}
+.tourbar .tbtns{flex:none;display:flex;gap:8px}
+.tourbar .tt{font-weight:600;color:var(--navy)}
+.tourbar .tl{color:#3d4a63}
+@media(max-width:700px){.tourbar .tl{display:none}.tourbar .wrap{flex-wrap:wrap}.tourbar .ttxt{flex-basis:100%}}
+.aud-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+@media(max-width:1000px){.aud-grid{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:700px){.aud-grid{grid-template-columns:1fr}}
+.aud{background:#fff;border:1px solid var(--line);border-top:4px solid var(--navy);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.aud h3{margin:0}
+.aud .ask{margin:0;font-size:14.5px}
+.aud .links{display:flex;flex-direction:column;gap:6px;margin-top:auto;padding-top:6px}
+.aud .links .btn{justify-content:flex-start}
+.legend{display:flex;gap:6px 18px;flex-wrap:wrap;margin:0 0 12px;font-size:13px}
+.tourlist{margin:0;padding:0 0 0 26px}
+.tourlist li{padding:7px 0;border-bottom:1px solid var(--line)}
+.tourlist li::marker{font-weight:700;color:var(--mut)}
+.tourlist li:last-child{border-bottom:0}
+.tourlist .trow{display:flex;gap:4px 12px;justify-content:space-between;align-items:baseline;flex-wrap:wrap}
+.tourlist .trow>div{flex:1 1 320px}
+.qgroup{margin:0 0 18px}
+.qgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:820px){.qgrid{grid-template-columns:1fr}}
+.qa{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px;min-width:0}
+.qa h4{font-size:15.5px;text-transform:none;letter-spacing:0;color:var(--navy);margin:0 0 6px}
+.qa p{margin:0 0 8px;font-size:14.5px}
+.qa .gapnote{background:var(--warnbg);border-radius:8px;padding:6px 10px;font-size:13.5px}
+.qa .qlinks{font-size:13.5px;margin:0 0 4px;overflow-wrap:anywhere}
+.dgm{display:grid;grid-template-columns:1fr auto 1.5fr auto 1.2fr;gap:8px;align-items:stretch;margin:0 0 14px}
+@media(max-width:820px){.dgm{grid-template-columns:1fr}.dgm .arrow{transform:rotate(90deg);justify-self:center}}
+.dg{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:14px}
+.dg b{display:block;color:var(--navy);margin-bottom:2px}
+.dg.core{background:var(--accbg);border-color:#c5d3f3}
+.dgm .arrow{align-self:center;font-size:22px;color:var(--mut)}
+.phases{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.phase{background:#fff;border:1px solid var(--line);border-left:5px solid var(--navy);border-radius:10px;padding:12px 14px}
+.phead{display:flex;gap:12px;align-items:flex-start;margin-bottom:6px}
+.phead h3{margin:0}
+.phase .no{flex:none;width:28px;height:28px;line-height:28px;text-align:center;border-radius:99px;background:var(--navy);color:#fff;font-weight:600}
+.pbody{display:grid;grid-template-columns:1.3fr 1fr 1.2fr;gap:14px}
+@media(max-width:900px){.pbody{grid-template-columns:1fr}}
+.pbody>*{min-width:0}
+.pbody h4{margin:6px 0 3px}
+.pbody ul{margin:0;padding:0 0 0 18px;font-size:14px}
+.gate-box{background:var(--okbg);border:1px solid #b9dfcc;border-radius:8px;padding:8px 12px;font-size:14px;align-self:start}
+.gate-box h4{color:var(--ok);margin-top:0}
+.steps{list-style:none;margin:0;padding:0}
+.steps li{padding:5px 0}
 footer{padding:18px 0 40px;color:var(--mut);font-size:13px}
 @media(max-width:560px){
   header{padding:16px 0}header p{font-size:14px}h1{font-size:21px}
@@ -172,23 +230,31 @@ footer{padding:18px 0 40px;color:var(--mut);font-size:13px}
 <body>
 <header><div class="wrap">
   <span class="tag">Portfolio demo · Habib Ferdous</span>
-  <h1>Northlight support agent</h1>
-  <p>Replay 39 recorded conversations from a support agent that can issue refunds. The store, customers and orders are made up, and the model's replies are scripted, so no live AI is involved.</p>
-  <p class="pill" id="pill" role="status">Checking the recorded runs…</p>
+  <h1>Governed support agent</h1>
+  <p>An AI agent that answers customers and handles refunds inside limits your business sets. The store is made up and the model's replies are scripted, so you can explore it safely.</p>
+  <div class="hdr-row"><button type="button" class="btn alt sm" id="tour-start">Take the five-minute tour</button><p class="pill" id="pill" role="status">Checking the recorded runs…</p></div>
 </div></header>
+<div class="stick" id="stick">
 <nav class="nav" aria-label="Sections"><div class="wrap" role="tablist" aria-label="Pages" id="nav"></div></nav>
+<div class="tourbar" id="tourbar" role="region" aria-label="Guided tour" hidden></div>
+</div>
 <noscript><div class="wrap"><p class="warnbox">This page needs JavaScript to replay the recorded conversations. The source and the written walkthrough are on <a href="https://github.com/Coreibytes/support-agent-evals">GitHub</a>.</p></div></noscript>
 <main class="wrap" id="main">
   <div class="panel" id="p-start" role="tabpanel" aria-labelledby="t-start" tabindex="-1" hidden></div>
   <div class="panel" id="p-run" role="tabpanel" aria-labelledby="t-run" tabindex="-1" hidden></div>
   <div class="panel" id="p-rules" role="tabpanel" aria-labelledby="t-rules" tabindex="-1" hidden></div>
   <div class="panel" id="p-audit" role="tabpanel" aria-labelledby="t-audit" tabindex="-1" hidden></div>
+  <div class="panel" id="p-team" role="tabpanel" aria-labelledby="t-team" tabindex="-1" hidden></div>
+  <div class="panel" id="p-rollout" role="tabpanel" aria-labelledby="t-rollout" tabindex="-1" hidden></div>
   <div class="panel" id="p-evals" role="tabpanel" aria-labelledby="t-evals" tabindex="-1" hidden></div>
   <div class="panel" id="p-build" role="tabpanel" aria-labelledby="t-build" tabindex="-1" hidden></div>
 </main>
-<footer><div class="wrap">Portfolio demo by Habib Ferdous. The store, customers and orders are fictional; nothing here is client data. Source: <a href="https://github.com/Coreibytes/support-agent-evals">github.com/Coreibytes/support-agent-evals</a>.</div></footer>
+<footer><div class="wrap">Portfolio demo by Habib Ferdous. The store, customers and orders are fictional; nothing here is client data. The rollout path and the cost forecast are proposals and simulations, not work done for a client. Source: <a href="https://github.com/Coreibytes/support-agent-evals">github.com/Coreibytes/support-agent-evals</a>.</div></footer>
 <script src="data.js"></script>
 <script src="engine.js"></script>
+<script src="forecast.js"></script>
+<script src="content.js"></script>
+<script src="enterprise.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
