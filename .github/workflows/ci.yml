@@ -18,6 +18,12 @@ jobs:
         run: python -m scripts.check_config
       - name: Audit chain self-test
         run: python -m scripts.audit_selftest
+      - name: Demo page data matches the code
+        run: python -m scripts.build_site_data --check
+      - uses: actions/setup-node@v4
+        with: {node-version: "20"}
+      - name: Demo page rules match the Python
+        run: node --test tests/site/engine_parity.test.cjs
       - name: Publish eval report
         if: always()
         uses: actions/upload-artifact@v4

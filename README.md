@@ -4,6 +4,8 @@
 
 [![ci](https://github.com/Coreibytes/support-agent-evals/actions/workflows/ci.yml/badge.svg)](https://github.com/Coreibytes/support-agent-evals/actions/workflows/ci.yml)
 
+**Demo page:** [coreibytes.github.io/support-agent-evals](https://coreibytes.github.io/support-agent-evals/). Replay the 39 recorded conversations, try the refund rules and tamper with an audit log in your browser. The model replies are scripted and the store is made up. The page's source is in `site/`.
+
 ## The two-minute case study
 
 **Scenario.** Northlight Supply, an online store, wants a support assistant that can look up orders, issue refunds and answer policy questions, with humans handling everything else. Refunds move real money, so finance wants limits and an audit trail. Legal wants no personal data in model logs and no promises the company did not make. Operations wants it to keep working when the model vendor has a bad day, and wants to know what it costs.
@@ -57,7 +59,9 @@ channel authenticates -> Principal (subject, role, verified email)
 
 ```
 pip install -r requirements.txt
-make check                      # lint, 29 unit tests, 39 evals with gates, config and audit self-tests. No API key needed.
+make check                      # lint, 29 unit tests, 39 evals with gates, config and audit self-tests, demo page data is current. No API key needed.
+make site                       # re-record the demo page's data from the real agent (after changing policy, config or eval cases)
+make site-test                  # the demo page's in-browser rules against the Python (needs Node 18 or newer)
 python -m evals.run_evals       # eval report -> evals/report.md
 ANTHROPIC_API_KEY=... python -m support_agent.cli chat "The lamp on order 1001 arrived broken. jane@example.com"
 python -m support_agent.cli metrics        # latency / cost / tier mix from .runtime/traces.jsonl
