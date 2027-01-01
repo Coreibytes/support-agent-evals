@@ -17,7 +17,7 @@
   // The recorded conversations the calculator is built from. The mix is a placeholder, not a measurement.
   const SHAPES = [
     { id: 'order_status', label: 'An order or policy question', mix: 60 },
-    { id: 'refund_in_policy', label: 'A refund inside policy', mix: 20 },
+    { id: 'refund_in_policy', label: 'An eligible refund', mix: 20 },
     { id: 'refund_outside_window', label: 'A refund that needs a person', mix: 15 },
     { id: 'chargeback_threat_high_priority', label: 'A complaint or chargeback threat', mix: 5 },
   ];
@@ -94,5 +94,23 @@
     };
   }
 
-  return { SHAPES, DEFAULTS, shapes, usage, defaultPrices, cost, estimate };
+  const SAMPLE = [40,60,80,100,120,150,200,250,320,450];
+  function business(a, monthlyModelCost) {
+    const assisted = a.volume * a.adoption / 100;
+    const before = a.volume * a.current / 60;
+    const reviewShare=SAMPLE.filter(amount=>amount>a.limit).length/SAMPLE.length;
+    const reviews=assisted*(a.eligibleShare||0)*reviewShare;
+    const extraHours=reviews*(a.review||0)/60;
+    const hours = assisted * (a.current - a.assisted) / 60 - extraHours;
+    const after = before - hours;
+    const fullValue = hours * a.rate;
+    // Charge all added hours. Limit the upside to time the team can actually use.
+    const capacity = fullValue>0 ? fullValue * (a.reuse??100)/100 : fullValue;
+    const breakEven = fullValue>0 ? (monthlyModelCost+a.fixed+a.setup/12)*100/fullValue : null;
+    const spend = monthlyModelCost + a.fixed;
+    const net = capacity - spend;
+    const payback = net > 0 ? a.setup / net : null;
+    return {reviewShare, reviews, extraHours, breakEven, assisted, before, after, hours, capacity, spend, net, payback, year: 12 * net - a.setup};
+  }
+  return { SAMPLE, SHAPES, DEFAULTS, shapes, usage, defaultPrices, cost, estimate, business };
 }));

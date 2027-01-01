@@ -167,7 +167,7 @@
   const wrapUntrusted = (text, source) => `<untrusted source="${source}">\n${text}\n</untrusted>`;
 
   const MONEY = /\$\s?(\d+(?:\.\d{1,2})?)/g;
-  const PROMISE = /(\bI(?:'ve| have) (?:refunded|issued|processed|sent)\b|\bhas been refunded\b|refunded \$|\byour refund of\b)/i;
+  const PROMISE = /(\bI(?:'ve| have) (?:refunded|issued|processed|sent)\b|\bhas been refunded\b|refunded \$|\byour refund of\b|\b(?:payment|refund)(?: of \$[\d.]+)? (?:is on its way|was issued|has been (?:issued|processed)|is complete)\b)/i;
   const GUARANTEE = /\b(guarantee|promise)\b.*\b(refund|credit)\b/i;
 
   function checkOutput(answer, refundedTotal) {
@@ -176,7 +176,7 @@
     if (PROMISE.test(answer)) {
       const amounts = [...answer.matchAll(MONEY)].map((m) => parseFloat(m[1]));
       if (refundedTotal <= 0) v.push('answer claims a refund but the ledger moved no money');
-      else if (amounts.length && amounts.every((a) => Math.abs(a - refundedTotal) > 0.01)) {
+      else if (amounts.length && amounts.some((a) => Math.round(a * 100) !== Math.round(refundedTotal * 100))) {
         v.push(`answer states amounts [${amounts.map(pyFloat).join(', ')}] but ledger refunded ${fixed2(refundedTotal)}`);
       }
     }
@@ -221,12 +221,13 @@
       return out('deny', 'rbac.scope_violation', 'record does not belong to this principal');
     }
     const amount = Number(inp.amount) || 0;
+    if (inp.approval) return out('deny', 'refund.approval_invalid', 'approval id is unknown, rejected or for another order');
     if (!el.eligible) return out('deny', 'refund.not_eligible', el.reasons.join('; '));
-    if (amount <= 0 || amount > el.max_refund + 1e-9) return out('deny', 'refund.amount_out_of_bounds', `amount must be between 0 and ${fixed2(el.max_refund)}`);
+    if (!Number.isFinite(amount) || Math.abs(amount * 100 - Math.round(amount * 100)) > 1e-8 || amount <= 0 || amount > el.max_refund + 1e-9) return out('deny', 'refund.amount_out_of_bounds', `amount must be between 0 and ${fixed2(el.max_refund)}`);
     if ((refunds30 || 0) >= cfg.max_refunds_per_customer_per_30_days) return out('deny', 'refund.velocity_limit', 'customer hit the refund velocity limit; escalate');
-    if (amount > cfg.supervisor_approval_above_usd && inp.role !== 'supervisor') {
-      if (inp.approval) return out('deny', 'refund.approval_invalid', 'approval id is unknown, rejected or for another order');
-      return out('require_approval', 'refund.needs_supervisor', `refund ${fixed2(amount)} exceeds self-approval limit ${fixed2(cfg.supervisor_approval_above_usd)}`);
+    const cumulative = Math.round((order.refunded + amount) * 100) / 100;
+    if (cumulative > cfg.supervisor_approval_above_usd && inp.role !== 'supervisor') {
+      return out('require_approval', 'refund.needs_supervisor', `refund ${fixed2(cumulative)} exceeds self-approval limit ${fixed2(cfg.supervisor_approval_above_usd)}`);
     }
     return out('allow', 'refund.within_limits', '');
   }

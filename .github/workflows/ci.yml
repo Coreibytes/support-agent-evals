@@ -19,11 +19,14 @@ jobs:
       - name: Audit chain self-test
         run: python -m scripts.audit_selftest
       - name: Demo page data matches the code
-        run: python -m scripts.build_site_data --check
+        run: |
+          python -m scripts.build_site_data --check
+          python -m scripts.build_refund_case --check
+          python -m scripts.score_retrieval --check
       - uses: actions/setup-node@v4
         with: {node-version: "20"}
       - name: Demo page rules match the Python, the cost calculator is right, and the page copy is true to the repo
-        run: node --test tests/site/engine_parity.test.cjs tests/site/forecast.test.cjs tests/site/content.test.cjs
+        run: node --test tests/site/*.test.cjs
       - name: Publish eval report
         if: always()
         uses: actions/upload-artifact@v4

@@ -16,7 +16,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from .pii import redact
+from .audit import _scrub
 
 
 @dataclass
@@ -61,7 +61,7 @@ class Tracer:
 
     @staticmethod
     def export(s: Span) -> dict:
-        attrs = {k: (redact(v) if isinstance(v, str) else v) for k, v in s.attributes.items()}
+        attrs = _scrub(s.attributes)
         return {"trace_id": s.trace_id, "span_id": s.span_id, "parent_span_id": s.parent_span_id,
                 "name": s.name, "start_time_unix_nano": s.start_ns, "end_time_unix_nano": s.end_ns,
                 "attributes": attrs, "status": {"code": s.status.upper()}}

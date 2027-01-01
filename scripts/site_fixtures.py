@@ -36,9 +36,11 @@ STAFF = [("agent_t1", "t1@northlight.example"), ("supervisor", "sup@northlight.e
 @contextmanager
 def default_key():
     saved = os.environ.pop("PII_HMAC_KEY", None)
+    os.environ["PII_HMAC_KEY"] = "dev-only-key"  # synthetic fixtures only
     try:
         yield
     finally:
+        os.environ.pop("PII_HMAC_KEY", None)
         if saved is not None:
             os.environ["PII_HMAC_KEY"] = saved
 

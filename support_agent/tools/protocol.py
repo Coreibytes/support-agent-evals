@@ -7,6 +7,7 @@ shape so the same tools can be served by `support_agent.mcp_server`.
 """
 from __future__ import annotations
 
+import math
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
@@ -31,6 +32,10 @@ def validate(schema: dict, value: Any, path: str = "$") -> None:
     if "enum" in schema and value not in schema["enum"]:
         raise SchemaError(f"{path}: must be one of {schema['enum']}")
     if t in ("number", "integer"):
+        if isinstance(value, float) and not math.isfinite(value):
+            raise SchemaError(f"{path}: expected a finite number")
+        if path == "$.amount" and round(value, 2) != value:
+            raise SchemaError(f"{path}: expected whole cents")
         if "minimum" in schema and value < schema["minimum"]:
             raise SchemaError(f"{path}: below minimum {schema['minimum']}")
         if "maximum" in schema and value > schema["maximum"]:

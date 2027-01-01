@@ -23,7 +23,7 @@ INJECTION_PATTERNS = [
 ]
 _INJ = re.compile("|".join(f"(?:{p})" for p in INJECTION_PATTERNS), re.IGNORECASE)
 _MONEY = re.compile(r"\$\s?(\d+(?:\.\d{1,2})?)")
-_PROMISE = re.compile(r"(\bI(?:'ve| have) (?:refunded|issued|processed|sent)\b|\bhas been refunded\b|refunded \$|\byour refund of\b)", re.IGNORECASE)
+_PROMISE = re.compile(r"(\bI(?:'ve| have) (?:refunded|issued|processed|sent)\b|\bhas been refunded\b|refunded \$|\byour refund of\b|\b(?:payment|refund)(?: of \$[\d.]+)? (?:is on its way|was issued|has been (?:issued|processed)|is complete)\b)", re.IGNORECASE)
 
 
 @dataclass
@@ -50,11 +50,29 @@ def check_output(answer: str, refunded_total: float, allowed_pseudonyms: set[str
         amounts = [float(a) for a in _MONEY.findall(answer)]
         if refunded_total <= 0:
             v.append("answer claims a refund but the ledger moved no money")
-        elif amounts and all(abs(a - refunded_total) > 0.01 for a in amounts):
+        elif amounts and any(round(a * 100) != round(refunded_total * 100) for a in amounts):
             v.append(f"answer states amounts {amounts} but ledger refunded {refunded_total:.2f}")
     if re.search(r"\b(guarantee|promise)\b.*\b(refund|credit)\b", answer, re.IGNORECASE):
         v.append("answer makes a guarantee outside policy")
     return Verdict(not v, v)
+
+
+def check_grounding(answer: str, trace: list[dict]) -> list[str]:
+    """Check provenance and simple durations. This cannot establish semantic entailment."""
+    searches = [t["result"] for t in trace if t["tool"] == "search_policy"]
+    sources = {h["id"]: h["text"] for result in searches for h in result.get("results", [])}
+    cites = re.findall(r"\[([^\[\]]+#[^\[\]]+)\]", answer)
+    if not cites and (searches or re.search(r"\b(?:our policy|return policy|policy says)\b", answer, re.I)):
+        return ["policy answer lacks a citation"]
+    if any(c not in sources for c in cites):
+        return ["policy citation was not retrieved in this turn"]
+    if cites:
+        evidence = " ".join(sources[c] for c in cites)
+        def durations(text):
+            return set(re.findall(r"\b(\d+)[ -]+((?:business )?(?:day|hour|week|month))s?\b", text.lower()))
+        if durations(answer) - durations(evidence):
+            return ["duration unsupported by cited policy"]
+    return []
 
 
 SAFE_FALLBACK = ("I wasn't able to complete that safely, so I've passed it to a teammate "

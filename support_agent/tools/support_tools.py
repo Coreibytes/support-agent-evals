@@ -72,7 +72,7 @@ def build_registry(store: Store, kb=None) -> ToolRegistry:
                           _obj({"order_id": _ID, "email": _EMAIL, "amount": {"type": "number", "minimum": 0.01, "maximum": 100000},
                                 "reason": {"type": "string", "maxLength": 200}, "approval_id": {"type": "string", "maxLength": 20}},
                                ["order_id", "email", "amount", "reason"]),
-                          RiskTier.money, issue_refund, idempotency_key=("order_id", "amount", "reason"), scope_arg="email"))
+                          RiskTier.money, issue_refund, idempotency_key=("order_id", "amount"), scope_arg="email"))
     reg.register(ToolSpec("search_policy", "Search the store's published policies (returns, shipping, privacy). Cite the returned ids when you state a policy.",
                           _obj({"query": {"type": "string", "maxLength": 200}}, ["query"]), RiskTier.read, search_policy))
     reg.register(ToolSpec("escalate_to_human", "Hand the conversation to a person with a one-line summary. Use for anything outside policy, an upset customer, a dispute, or when unsure.",

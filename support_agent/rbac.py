@@ -11,6 +11,8 @@ from .types import Decision, Effect, Principal
 
 
 def can_call(principal: Principal, tool: str) -> Decision:
+    if principal.tenant != "northlight" or not principal.subject:
+        return Decision(Effect.deny, "rbac.invalid_principal", "identity outside this demo")
     role = roles()["roles"].get(principal.role)
     if role is None:
         return Decision(Effect.deny, "rbac.unknown_role", f"role {principal.role!r} is not defined")

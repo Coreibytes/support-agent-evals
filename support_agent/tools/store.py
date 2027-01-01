@@ -5,8 +5,11 @@ policy.py and the evals depend on them.
 """
 from __future__ import annotations
 
+import sqlite3
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from datetime import date, timedelta
+from threading import RLock
 
 from ..config import policy
 
@@ -46,11 +49,39 @@ def seed_orders(today: date) -> dict[str, Order]:
 
 
 class Store:
-    def __init__(self, today: date | None = None):
+    def __init__(self, today: date | None = None, journal=":memory:"):
         self.today = today or date.today()
         self.orders = seed_orders(self.today)
         self.cfg = policy()["refund"]
         self.escalations: list[dict] = []
+
+        # Seed orders are fictional. Store only successful local postings, in cents.
+        self._lock = RLock()
+        self.db = sqlite3.connect(str(journal), check_same_thread=False)
+        self.db.execute("""CREATE TABLE IF NOT EXISTS postings (
+            order_id TEXT, cents INTEGER, posted_on TEXT, PRIMARY KEY (order_id, cents))""")
+        self._loaded = set()
+        self._sync()
+
+    def _sync(self):
+        for oid, cents, day in self.db.execute("SELECT order_id, cents, posted_on FROM postings"):
+            if (oid, cents) not in self._loaded:
+                o = self.orders[oid]
+                o.refunded = round(o.refunded + cents / 100, 2)
+                o.refund_events.append({"amount": cents / 100, "on": day})
+                self._loaded.add((oid, cents))
+
+    @contextmanager
+    def transaction(self):
+        """Read the latest balance and serialize policy + posting across local clients."""
+        with self._lock, self.db:
+            self.db.execute("BEGIN IMMEDIATE")
+            self._sync()
+            yield
+        # A successful posting becomes visible to this store before the next tool.
+
+    def posted(self, order_id, amount):
+        return (order_id, round(amount * 100)) in self._loaded
 
     def get(self, order_id: str) -> Order | None:
         return self.orders.get(order_id)
@@ -75,5 +106,10 @@ class Store:
                    for e in o.refund_events if e["on"] >= cutoff)
 
     def apply_refund(self, o: Order, amount: float) -> None:
-        o.refunded = round(o.refunded + amount, 2)
-        o.refund_events.append({"amount": amount, "on": self.today.isoformat()})
+        try:
+            self.db.execute("INSERT INTO postings VALUES (?, ?, ?)",
+                            (o.order_id, round(amount * 100), self.today.isoformat()))
+            self.db.commit()
+        except sqlite3.IntegrityError as exc:
+            raise ToolError("Matching refund already recorded. Route to a person.") from exc
+        self._sync()

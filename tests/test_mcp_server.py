@@ -24,3 +24,4 @@ def test_mcp_refund_by_staff_moves_money_and_audits():
     r = s.handle({"id": 1, "method": "tools/call", "params": {"name": "issue_refund", "arguments": {"order_id": "1001", "email": "jane@example.com", "amount": 20, "reason": "goodwill"}}})
     assert json.loads(r["result"]["content"][0]["text"])["refunded"] == 20
     assert s.audit.events("mcp.tools/call")[0]["rule"] == "refund.within_limits"
+    assert s.audit.events("mcp.tools/call")[0]["policy_version"] == s.policy.cfg["version"]

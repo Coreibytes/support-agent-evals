@@ -14,6 +14,7 @@ from .agent import default_agent
 from .audit import AuditLog
 from .config import runtime_dir
 from .memory import ConversationStore
+from .pii import redact
 from .telemetry import Span, summarise
 from .types import Principal
 
@@ -34,7 +35,7 @@ def main(argv=None):
         print(r.answer)
         print(f"\n-- conversation {r.conversation_id} · tier {r.tier} · ${r.cost_usd:.4f} · escalated={r.escalated} · refunded={r.refunded}")
         for t in r.trace:
-            print(" ", json.dumps(t)[:200])
+            print(" ", redact(json.dumps(t))[:200])
     elif a.cmd == "verify-audit":
         ok, msg = AuditLog(rd / "audit.jsonl").verify()
         print(("OK " if ok else "BROKEN ") + msg)

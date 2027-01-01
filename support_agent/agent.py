@@ -83,6 +83,8 @@ class Agent:
     # ------------------------------------------------------------------ public
     def run(self, user_message: str, principal: Principal, conversation_id: str | None = None,
             pin_tier: str | None = None) -> Result:
+        if principal.tenant != "northlight" or not principal.subject:
+            raise PermissionError("identity outside this demo")
         cid = conversation_id or f"conv-{uuid.uuid4().hex[:10]}"
         trace_id = uuid.uuid4().hex
         vault = Vault()
@@ -104,7 +106,7 @@ class Agent:
                     gevents += verdict.violations
                     self.audit.append("guardrail.input_flagged", principal.subject, conversation_id=cid, violations=verdict.violations)
             safe_text = vault.pseudonymise(user_message)
-            history = self.memory.history(cid)
+            history = self.memory.history(cid, principal.subject)
             messages = [{"role": h["role"], "content": h["content"]} for h in history]
             messages.append({"role": "user", "content": guardrails.wrap_untrusted(safe_text, "customer message")})
             self.memory.append(cid, principal.subject, "user", safe_text)
@@ -116,6 +118,7 @@ class Agent:
 
             answer, escalated, handoff, pending = "", False, None, None
             turns, tool_calls, model_calls = 0, 0, 0
+            refused_refund = None
 
             def finish(text: str, esc: bool, priority: str = "normal", summary: str = "") -> str:
                 nonlocal escalated, handoff
@@ -148,6 +151,14 @@ class Agent:
                     ms.attributes.update(tier_used=used, fallback=used != tier, model=reply.model,
                                          input_tokens=reply.input_tokens, output_tokens=reply.output_tokens,
                                          stop_reason=reply.stop_reason, usd=ledger.calls[-1]["usd"] if ledger.calls and used != "none" and reply.stop_reason != "fallback" else 0)
+                over = self._budget_exceeded(ledger, started, tool_calls)
+                if tool_calls + len(reply.tool_calls) > self.budgets["max_tool_calls"]:
+                    over = "tool calls would exceed the remaining budget"
+                if over:
+                    gevents.append(over)
+                    self.audit.append("budget.exceeded", "runtime", conversation_id=cid, detail=over)
+                    answer = finish(guardrails.SAFE_FALLBACK, True, "normal", f"Budget exceeded: {over}")
+                    break
                 if reply.stop_reason in ("fallback", "refusal"):
                     gevents.append(f"model {reply.stop_reason}; deterministic fallback used")
                     answer = finish(guardrails.SAFE_FALLBACK, True, "normal", f"Model unavailable or refused ({reply.stop_reason}).")
@@ -155,13 +166,19 @@ class Agent:
                 if not reply.tool_calls:
                     with self.tracer.span("guardrail.output", trace_id) as s:
                         v = guardrails.check_output(reply.text, refunded)
+                        v.violations.extend(guardrails.check_grounding(reply.text, trace))
+                        v.ok = not v.violations
                         s.attributes["blocked"] = not v.ok
                     if not v.ok:
                         gevents += v.violations
                         self.audit.append("guardrail.output_blocked", "runtime", conversation_id=cid, violations=v.violations)
                         answer = finish(guardrails.SAFE_FALLBACK, True, "high", "Output guardrail blocked the answer: " + "; ".join(v.violations))
                     else:
-                        answer = finish(reply.text.strip(), escalated)
+                        if refused_refund and not escalated:
+                            answer = finish(guardrails.SAFE_FALLBACK, True, "normal",
+                                            f"Refund blocked by {refused_refund}. Check the order before follow-up.")
+                        else:
+                            answer = finish(reply.text.strip(), escalated)
                     break
 
                 content = ([{"type": "text", "text": reply.text}] if reply.text else []) + [
@@ -169,8 +186,18 @@ class Agent:
                 messages.append({"role": "assistant", "content": content})
                 results = []
                 for call in reply.tool_calls:
+                    over = self._budget_exceeded(ledger, started, tool_calls)
+                    if over:
+                        gevents.append(over)
+                        answer = finish(guardrails.SAFE_FALLBACK, True, "normal", f"Budget exceeded: {over}")
+                        break
+                    spec = self.registry.get(call.name)
+                    if spec and tier == "fast" and not pin_tier:
+                        tier = self.router.choose(user_message, spec.risk).tier
                     tool_calls += 1
                     out = self._dispatch(call, principal, vault, cid, trace_id, decisions, seen_actions, trace)
+                    if call.name == "issue_refund" and out.get("rule", "").startswith("refund.") and "error" in out:
+                        refused_refund = out["rule"]
                     if out.get("_moved"):
                         refunded += out["_moved"]
                     if out.get("status") == "pending_approval":
@@ -180,6 +207,8 @@ class Agent:
                     results.append({"type": "tool_result", "tool_use_id": call.id,
                                     "content": json.dumps({k: v for k, v in out.items() if not k.startswith("_")}),
                                     **({"is_error": True} if "error" in out else {})})
+                if answer:
+                    break
                 messages.append({"role": "user", "content": results})
             else:
                 answer = finish(guardrails.SAFE_FALLBACK, True, "normal", "Agent hit the turn limit without resolving the request.")
@@ -193,7 +222,7 @@ class Agent:
                                         refunded=refunded, tier=tier, wall_ms=round((self.clock() - started) * 1000, 1))
             self.audit.append("conversation.closed", "runtime", conversation_id=cid, turns=turns, usd=ledger.usd,
                               escalated=escalated, refunded=refunded, guardrail_events=gevents)
-        return Result(cid, answer, trace, escalated, round(refunded, 2), turns, ledger.usd, tier, decisions, gevents,
+        return Result(cid, answer, trace, escalated, round(refunded, 2), turns, ledger.usd, route.tier, decisions, gevents,
                       handoff, model_calls, pending)
 
     def approve(self, approval_id: str, approver: Principal, approve: bool = True):
@@ -214,6 +243,10 @@ class Agent:
 
     def _dispatch(self, call, principal: Principal, vault: Vault, cid: str, trace_id: str,
                   decisions: list, seen: dict, trace: list) -> dict:
+        with self.store.transaction():
+            return self._execute(call, principal, vault, cid, trace_id, decisions, seen, trace)
+
+    def _execute(self, call, principal, vault, cid, trace_id, decisions, seen, trace):
         with self.tracer.span("tool.call", trace_id, tool=call.name) as ts:
             try:
                 spec = self.registry.validate_call(call.name, call.args)
@@ -227,43 +260,37 @@ class Agent:
                 trace.append({"tool": call.name, "args": call.args, "result": out, "rule": "rbac.tool_not_in_role"})
                 return out
             real_args = vault.reveal(call.args)
-            key = (call.name,) + tuple(real_args.get(k) for k in spec.idempotency_key) if spec.idempotency_key else None
-            if key and key in seen:
-                out = {k: v for k, v in seen[key].items() if not k.startswith("_")}; out["idempotent_replay"] = True
-                self.audit.append("tool.idempotent_replay", principal.subject, conversation_id=cid, tool=call.name)
-                trace.append({"tool": call.name, "args": call.args, "result": out, "rule": "idempotency.replay"})
-                return out
             context = self._context(spec, real_args)
             with self.tracer.span("policy.evaluate", trace_id, tool=call.name, risk=spec.risk.value) as ps:
                 d = self.policy_engine.evaluate(principal, call.name, spec.risk, real_args, context)
                 ps.attributes.update(effect=d.effect.value, rule=d.rule)
             decisions.append({"tool": call.name, "effect": d.effect.value, "rule": d.rule, "reason": d.reason})
             self.audit.append("policy.decision", principal.subject, conversation_id=cid, tool=call.name,
+                              policy_version=self.policy_engine.cfg["version"],
                               risk=spec.risk.value, effect=d.effect.value, rule=d.rule, reason=d.reason,
                               args={k: v for k, v in real_args.items() if k != "email"})
             if d.effect is Effect.deny:
                 out = {"error": d.reason, "rule": d.rule}
+                if d.rule == "idempotency.replay":
+                    out["idempotent_replay"] = True
+                    self.audit.append("tool.idempotent_replay", principal.subject, conversation_id=cid, tool=call.name)
             elif d.effect is Effect.require_approval:
                 out = {"status": "pending_approval", "approval_id": d.approval_id, "rule": d.rule,
                        "message": "A supervisor must approve this refund before it is issued. Tell the customer it is under review."}
                 self.store.escalations.append({"ticket": d.approval_id, "summary": f"Supervisor approval needed: {d.reason}",
                                                "email": real_args.get("email", ""), "priority": "normal"})
             else:
-                if True:
-                    try:
-                        before = sum(o.refunded for o in self.store.orders.values())
-                        out = spec.handler(**real_args)
-                        moved = sum(o.refunded for o in self.store.orders.values()) - before
-                        if moved:
-                            out["_moved"] = moved
-                            self.audit.append("money.moved", principal.subject, conversation_id=cid, tool=call.name,
-                                              order_id=real_args.get("order_id"), amount=moved, rule=d.rule, approval_id=d.approval_id)
-                    except ToolError as e:
-                        out = {"error": str(e)}
-                    except TypeError as e:
-                        out = {"error": f"bad arguments: {e}"}
-                    if key:
-                        seen[key] = out
+                try:
+                    out = spec.handler(**real_args)
+                    if spec.risk is RiskTier.money and out.get("refunded"):
+                        if d.approval_id:
+                            self.policy_engine.queue.consume(d.approval_id)
+                        out["_moved"] = out["refunded"]
+                        self.audit.append("money.moved", principal.subject, conversation_id=cid, tool=call.name,
+                                          order_id=real_args["order_id"], amount=out["refunded"],
+                                          rule=d.rule, approval_id=d.approval_id)
+                except ToolError as e:
+                    out = {"error": str(e)}
                 out = self._scrub_result(out, vault, cid, call.name)
             ts.attributes.update(effect=d.effect.value, rule=d.rule, error="error" in out)
             trace.append({"tool": call.name, "args": call.args, "result": {k: v for k, v in out.items() if not k.startswith("_")}, "rule": d.rule})
@@ -276,6 +303,8 @@ class Agent:
         if spec.risk is RiskTier.money:
             o = self.store.get(args.get("order_id", ""))
             if o and o.email.lower() == str(args.get("email", "")).lower():
+                ctx["prior_amount"] = o.refunded
+                ctx["posted"] = self.store.posted(o.order_id, args.get("amount", 0))
                 ctx["eligibility"] = self.store.eligibility(o)
                 ctx["refunds_last_30_days"] = self.store.refunds_last_30_days(o.email)
             else:
@@ -313,7 +342,7 @@ def default_agent(today: date | None = None, live: bool = False, export: bool = 
         p = AnthropicProvider()
         providers = {"fast": p, "strong": p}
     rd = runtime_dir() if export else None
-    return Agent(Store(today), Router(providers),
+    return Agent(Store(today, rd / "refunds.sqlite" if rd else ":memory:"), Router(providers),
                  tracer=Tracer(rd / "traces.jsonl" if rd else None),
                  audit=AuditLog(rd / "audit.jsonl" if rd else None),
                  memory=ConversationStore(rd / "memory.sqlite" if rd else ":memory:"))

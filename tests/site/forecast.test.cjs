@@ -114,3 +114,25 @@ test('the prices the calculator starts from are the ones in the config', () => {
   assert.equal(prices.fast.in, D.config.tiers.fast.input_per_m);
   assert.equal(prices.strong.out, D.config.tiers.strong.output_per_m);
 });
+
+const baseCase = {volume:10000,adoption:60,current:10,assisted:6,rate:40,fixed:1500,setup:10000};
+test('only assisted tickets change handling time, subtract costs once',()=>{
+  const v=F.business(baseCase,40);
+  close(v.hours,400); close(v.before-v.after,400); close(v.net,14460);
+  close(v.payback,10000/14460); close(v.year,14460*12-10000);
+});
+test('no adoption still incurs fixed and setup costs',()=>{
+  const v=F.business({...baseCase,adoption:0},0);
+  assert.equal(v.payback,null);close(v.net,-1500);close(v.year,-28000);
+});
+test('slower reviews consume additional capacity and have no payback',()=>{
+  const v=F.business({...baseCase,assisted:11},45);
+  close(v.hours,-100); close(v.net,-5545); assert.equal(v.payback,null);
+});
+test('lowering the threshold raises reviews and reduces freed time',()=>{
+  const a={...baseCase,assisted:5.8,eligibleShare:.2,review:5,reuse:50};
+  const v=F.business({...a,limit:250},40), lower=F.business({...a,limit:150},40);
+  close(v.hours,400);close(v.reviews,240);close(v.capacity,8000);
+  close(lower.reviews,480);close(lower.hours,380);close(lower.net,v.net-400);
+  close(v.breakEven,(1540+10000/12)/160);
+});

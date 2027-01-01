@@ -93,7 +93,7 @@ test('every recorded audit log on the page verifies, and the re-hash helper beha
   }
   const log = D.cases.find((c) => c.id === 'refund_in_policy').audit;
   const edited = log.slice();
-  edited[1] = edited[1].replace('"actor":"jane@example.com"', '"actor":"mallory"');
+  edited[1] = edited[1].replace('"actor":"[EMAIL REDACTED]"', '"actor":"mallory"');
   assert.notEqual(edited[1], log[1]);
   assert.match(E.verifyAuditLines(edited).msg, /record 1: content hash mismatch/);
   edited[1] = E.rehashLine(edited[1]);

@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Governed support agent · portfolio demo</title>
-<meta name="description" content="A portfolio demo of an AI support agent that handles refunds inside limits a business sets. Replay 39 recorded conversations, try the rules, tamper with an audit log, read the questions a team will ask and test a cost forecast. The store is made up and the model replies are scripted.">
+<title>Northlight · Support agent demo</title>
+<meta name="description" content="A portfolio demo of an AI support agent that handles refunds inside limits a business sets. Replay 42 recorded conversations, try the rules, tamper with an audit log, read the questions a team will ask and test a cost forecast. The store is made up and the model replies are scripted.">
 <style>
 :root{--navy:#14284b;--ink:#1d2433;--mut:#5b6577;--line:#e3e7ee;--bg:#f6f8fb;--ok:#156846;--okbg:#e3f4ec;--bad:#b5332a;--badbg:#fbe8e6;--warn:#805600;--warnbg:#fff3d6;--acc:#2f5bd2;--accbg:#eaf0fd}
 *{box-sizing:border-box}
@@ -226,35 +226,58 @@ footer{padding:18px 0 40px;color:var(--mut);font-size:13px}
   .tile b{font-size:20px}
 }
 </style>
+<link rel="stylesheet" href="pilot.css">
 </head>
 <body>
-<header><div class="wrap">
-  <span class="tag">Portfolio demo · Habib Ferdous</span>
-  <h1>Governed support agent</h1>
-  <p>An AI agent that answers customers and handles refunds inside limits your business sets. The store is made up and the model's replies are scripted, so you can explore it safely.</p>
-  <div class="hdr-row"><button type="button" class="btn alt sm" id="tour-start">Take the five-minute tour</button><p class="pill" id="pill" role="status">Checking the recorded runs…</p></div>
-</div></header>
+<header class="brandbar">
+ <div class="wrap">
+  <a class="mark" href="#case" aria-label="Northlight support agent demo">
+   <svg width="34" height="34" viewBox="0 0 40 40" aria-hidden="true"><path d="M1 31V16L10 7V22Z" fill="#0c665a"/><path d="M11 22V8l18 12v14z" fill="#14aa8c"/><path d="M30 34V17l9-9v17z" fill="#0c665a"/><path d="M15 5l11 7v6L15 11Z" fill="#7edac2"/></svg>
+   <span>Northlight</span><span class="descriptor">Support agent</span>
+  </a>
+  <div class="brand-actions"><span class="by">A prototype by <strong>Habib Ferdous</strong></span>
+  <a href="https://github.com/Coreibytes/support-agent-evals" class="code-link" target="_blank" rel="noopener">Source code <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 16L16 4M5 4h11v11"/></svg></a></div>
+ </div>
+</header>
 <div class="stick" id="stick">
-<nav class="nav" aria-label="Sections"><div class="wrap" role="tablist" aria-label="Pages" id="nav"></div></nav>
-<div class="tourbar" id="tourbar" role="region" aria-label="Guided tour" hidden></div>
+ <nav aria-label="Demo">
+   <div class="wrap navrow">
+    <div id="primary"></div>
+    <div class="more">
+      <button id="more-toggle" aria-controls="extras" aria-expanded="false">Explore <span aria-hidden="true">⌄</span></button>
+      <div id="extras" hidden></div>
+    </div>
+    <button id="tour-start" type="button"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.45"><circle cx="10" cy="10" r="8"/><path d="M8 6.8l5 3.2-5 3.2z" fill="currentColor" stroke-width="0.7"/></svg> Tour</button>
+   </div>
+ </nav>
+ <div class="tourbar" id="tourbar" role="region" aria-label="Guided tour" hidden></div>
 </div>
+<div id="pill" role="status" class="sr"></div>
 <noscript><div class="wrap"><p class="warnbox">This page needs JavaScript to replay the recorded conversations. The source and the written walkthrough are on <a href="https://github.com/Coreibytes/support-agent-evals">GitHub</a>.</p></div></noscript>
 <main class="wrap" id="main">
-  <div class="panel" id="p-start" role="tabpanel" aria-labelledby="t-start" tabindex="-1" hidden></div>
-  <div class="panel" id="p-run" role="tabpanel" aria-labelledby="t-run" tabindex="-1" hidden></div>
-  <div class="panel" id="p-rules" role="tabpanel" aria-labelledby="t-rules" tabindex="-1" hidden></div>
-  <div class="panel" id="p-audit" role="tabpanel" aria-labelledby="t-audit" tabindex="-1" hidden></div>
-  <div class="panel" id="p-team" role="tabpanel" aria-labelledby="t-team" tabindex="-1" hidden></div>
-  <div class="panel" id="p-rollout" role="tabpanel" aria-labelledby="t-rollout" tabindex="-1" hidden></div>
-  <div class="panel" id="p-evals" role="tabpanel" aria-labelledby="t-evals" tabindex="-1" hidden></div>
-  <div class="panel" id="p-build" role="tabpanel" aria-labelledby="t-build" tabindex="-1" hidden></div>
+  <div class="panel" id="p-case" role="region" aria-labelledby="t-case" tabindex="-1" hidden></div>
+  <div class="panel" id="p-value" role="region" aria-labelledby="t-value" tabindex="-1" hidden></div>
+  <div class="panel" id="p-fit" role="region" aria-labelledby="t-fit" tabindex="-1" hidden></div>
+  <div class="panel" id="p-design" role="region" aria-labelledby="t-design" tabindex="-1" hidden></div>
+  <div class="panel" id="p-start" role="region" aria-labelledby="t-start" tabindex="-1" hidden></div>
+  <div class="panel" id="p-run" role="region" aria-labelledby="t-run" tabindex="-1" hidden></div>
+  <div class="panel" id="p-rules" role="region" aria-labelledby="t-rules" tabindex="-1" hidden></div>
+  <div class="panel" id="p-audit" role="region" aria-labelledby="t-audit" tabindex="-1" hidden></div>
+  <div class="panel" id="p-team" role="region" aria-labelledby="t-team" tabindex="-1" hidden></div>
+  <div class="panel" id="p-rollout" role="region" aria-labelledby="t-rollout" tabindex="-1" hidden></div>
+  <div class="panel" id="p-evals" role="region" aria-labelledby="t-evals" tabindex="-1" hidden></div>
+  <div class="panel" id="p-build" role="region" aria-labelledby="t-build" tabindex="-1" hidden></div>
 </main>
-<footer><div class="wrap">Portfolio demo by Habib Ferdous. The store, customers and orders are fictional; nothing here is client data. The rollout path and the cost forecast are proposals and simulations, not work done for a client. Source: <a href="https://github.com/Coreibytes/support-agent-evals">github.com/Coreibytes/support-agent-evals</a>.</div></footer>
+<footer><div class="wrap"><span>Northlight Supply is fictional. The demo uses scripted replies, simulated costs and a test ledger.</span> <span>Portfolio by Habib Ferdous</span></div></footer>
+<dialog id="evidence" aria-labelledby="evidence-title"></dialog>
 <script src="data.js"></script>
 <script src="engine.js"></script>
 <script src="forecast.js"></script>
 <script src="content.js"></script>
 <script src="enterprise.js"></script>
+<script src="refund-case.js"></script>
+<script src="retrieval.js"></script>
+<script src="pilot.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

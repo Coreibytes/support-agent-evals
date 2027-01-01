@@ -15,6 +15,17 @@ from pathlib import Path
 from .config import ROOT
 
 _TOKEN = re.compile(r"[a-z0-9]+")
+# Question words alone should never make an unrelated policy look relevant.
+# Use the same vocabulary for the query and index. Keep numbers and negation.
+_STOP = frozenset(
+    "a an the and are as at be by can could did do does for from have how i in is it may me my of on or our should "
+    "that this to was we what when where which who will with would you your".split()
+)
+_ALIASES = {
+    "refunds": "refund", "refunded": "refund", "returns": "return",
+    "orders": "order", "items": "item", "packages": "package", "transcripts": "transcript",
+    "broken": "damaged", "picture": "photo", "pictures": "photo", "manager": "supervisor",
+}
 
 
 @dataclass
@@ -26,7 +37,7 @@ class Chunk:
 
 
 def _tokens(s: str) -> list[str]:
-    return _TOKEN.findall(s.lower())
+    return [_ALIASES.get(t, t) for t in _TOKEN.findall(s.lower()) if t not in _STOP]
 
 
 class KnowledgeBase:
@@ -59,7 +70,7 @@ class KnowledgeBase:
         self.chunks.append(Chunk(f"{doc}#{n}", doc, heading, " ".join(buf).strip()))
 
     def search(self, query: str, k: int = 3) -> list[tuple[Chunk, float]]:
-        q, N = _tokens(query), len(self.chunks)
+        q, N = dict.fromkeys(_tokens(query)), len(self.chunks)
         scored = []
         for c, tf in zip(self.chunks, self._tf):
             dl, s = sum(tf.values()), 0.0

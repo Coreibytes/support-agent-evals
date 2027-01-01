@@ -1,0 +1,65 @@
+'use strict';
+// Optional end-to-end checks. Run with Node, Playwright and a Chromium installation.
+const {chromium}=require('playwright');
+const path=require('node:path'), {pathToFileURL}=require('node:url');
+const fs=require('node:fs/promises'), assert=require('node:assert/strict');
+const target=process.argv[2] || path.resolve(__dirname,'../site/index.html');
+const uri=target.startsWith('https://')?target:pathToFileURL(path.resolve(target)).href;
+(async()=>{
+  const browser=await chromium.launch({executablePath:process.env.BROWSER || undefined, args:['--disable-gpu']});
+  try {
+    for(const [width,height] of [[1280,720],[390,844],[320,700],[912,800]]){
+      const page=await browser.newPage({viewport:{width,height},acceptDownloads:true});
+      page.setDefaultTimeout(3500);
+      const errors=[];
+      page.on('pageerror',e=>errors.push(e.message));
+      const get=s=>page.locator(s);
+      const body=s=>get(s).innerText();
+      const check=async (id)=>{
+        await get('#p-'+id).waitFor({state:'visible'});
+        const overflow=await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth);
+        assert.ok(overflow<=1,id+' overflows '+width+'px by '+overflow);
+      };
+      const visit=async id=>{await page.goto(uri+'#'+id);await check(id.split('-')[0]);};
+      await visit('case');
+      assert.match(await body('.decision'),/Awaiting approval/);
+      await get('.story .sourcebtn').click();await get('dialog[open]').waitFor();
+      await page.keyboard.press('Escape');
+      await get('.confirm').click();assert.match(await body('.balance'),/\$320/);
+      await get('.case-tools button').click();await get('.decline').click();
+      assert.match(await body('.decision'),/Request declined/);assert.match(await body('.balance'),/\$0/);
+      await get('#scenario-partial').click();assert.match(await body('.balance'),/\$200/);
+      await get('.replylink').click();await get('dialog[open]').waitFor();await page.keyboard.press('Escape');
+      await visit('fit');await get('#need-0').check();
+      await get('#limit').fill('150');
+      assert.equal((await body('.whatif')).match(/Supervisor review/g).length,2);
+      await visit('value');assert.match(await body('.business'),/480 supervisor reviews/);
+      const net=await body('#bc-net');assert.match(net,/\$6,060\./);
+      await get('#bc-assisted').fill('10');assert.match(await body('.business-out'),/No payback/);
+      await get('#bc-adoption').fill('105');assert.match(await body('.business-out'),/Check your assumptions/);
+      await get('#cost .pilot-head button').click();assert.equal(await body('#bc-net'),net);
+      await get('.model-detail>summary').click();
+      for (const el of await get('[id^="fc-mix-"]').all()) await el.fill('0');
+      assert.match(await body('.business-out'),/at least one ticket/);
+      await get('#cost .pilot-head button').click();await check('value');
+      await visit('design-finance');
+      await get('#invoice-total').selectOption('10100');assert.match(await body('.finance-result'),/Ready for AP/);
+      await get('#received').uncheck();assert.match(await body('.finance-result'),/Hold for receiving/);
+      await get('#received').check();await get('#tolerance').selectOption('0');
+      assert.match(await body('.finance-result'),/controller/);
+      await visit('rollout');
+      const download=page.waitForEvent('download');await get('#p-rollout .pilotbtn').click();
+      const content=await fs.readFile(await (await download).path(),'utf8');
+      for(const phrase of ['Overnight approvals','$150','480 supervisor reviews','Delivery owner','Stop and recover',net]) assert.ok(content.includes(phrase),phrase);
+      for(const extra of ['start','rules','team','audit','run','evals','build'])await visit(extra);
+      await visit('case');await get('#tour-start').click();
+      for(const tab of ['fit','value','design','rollout']) {
+        await page.getByRole('button',{name:'Next stop',exact:true}).click();
+        await check(tab);
+      }
+      await page.getByRole('button',{name:'Finish',exact:true}).click();await check('case');
+      assert.deepEqual(errors,[]);console.log(width+'px passed · decisions, evidence, discovery, economics, invoice, brief, extra pages, tour');
+      await page.close();
+    }
+  } finally {await browser.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});

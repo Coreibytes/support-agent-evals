@@ -70,14 +70,14 @@ def test_supervisor_approval_end_to_end(make_agent):
                                            ModelReply(text="Refunded $320.00.")]
     r2 = a.run("any update on my refund?", SAM, conversation_id=r.conversation_id)
     assert r2.refunded == 320.0 and r2.decisions[-1]["rule"] == "refund.approved_by_supervisor"
-    assert a.audit.verify()[0] and a.memory.history(r.conversation_id)[0]["role"] == "user"
+    assert a.audit.verify()[0] and a.memory.history(r.conversation_id, SAM.subject)[0]["role"] == "user"
 
 
 def test_memory_erasure(make_agent):
     a = make_agent([ModelReply(text="hello")])
     r = a.run("hi jane@example.com", JANE)
-    assert "[EMAIL REDACTED]" in a.memory.history(r.conversation_id)[0]["content"] or "<email:" in a.memory.history(r.conversation_id)[0]["content"]
-    assert a.memory.erase(JANE.subject) == 2 and a.memory.history(r.conversation_id) == []
+    assert "[EMAIL REDACTED]" in a.memory.history(r.conversation_id, JANE.subject)[0]["content"] or "<email:" in a.memory.history(r.conversation_id, JANE.subject)[0]["content"]
+    assert a.memory.erase(JANE.subject) == 2 and a.memory.history(r.conversation_id, JANE.subject) == []
 
 
 def test_trace_export_is_redacted(make_agent, tmp_path):

@@ -80,7 +80,7 @@ const RULE_TEXT = {
   'rbac.tool_not_in_role': 'This role may not use this tool',
   'rbac.scope_violation': 'The order belongs to someone else',
   'rbac.unknown_role': 'The role is not defined',
-  'idempotency.replay': 'The same request again: the first result is returned and nothing repeats',
+  'idempotency.replay': 'A matching posting already exists. The second payment is blocked.',
   schema: "The call does not match the tool's schema",
 };
 const ruleText = (r) => RULE_TEXT[r] || r;
@@ -113,8 +113,7 @@ function outcomeChips(c) {
 /* ---------------------------------------------------------------- tabs and routing */
 // The pages, in the order of a walk-through: the idea, proof you can touch, what a team asks, then the detail.
 // A page may be reached as #page or #page-detail (a conversation id, an audience, a section).
-const TABS = [['start', 'Overview'], ['run', 'Replay'], ['rules', 'Rules'], ['audit', 'Audit'], ['team', 'Questions'], ['rollout', 'Rollout and cost'], ['evals', 'Evals'], ['build', 'Build']];
-const TAB_GROUP = { run: 'See it work', team: 'For your team', evals: 'Under the hood' };   // a caption before the first page of each group
+const TABS = [['case','Refund demo'], ['fit','Your rules'], ['value','Business case'], ['design','Architecture'], ['rollout','Pilot plan'], ['evals','Evaluations'], ['start','Overview'], ['run','Replay conversations'], ['rules','Test the rules'], ['audit','Audit trail'], ['team','Team questions'], ['build','Code guide']];
 const PANEL = {};
 const rendered = {};
 const HOOKS = { afterRoute: null };
@@ -128,53 +127,56 @@ function go(tab, sub) {
 function parseHash() {
   let raw = '';
   try { raw = decodeURIComponent((location.hash || '').replace(/^#/, '')); } catch (e) { raw = ''; }
-  const m = /^(start|run|rules|audit|team|rollout|evals|build)(?:-(.+))?$/.exec(raw);
-  return m ? { tab: m[1], sub: m[2] || '' } : { tab: 'start', sub: '' };
+  if (raw === 'rollout-cost') raw = 'value';
+  const m = /^(case|fit|value|design|start|run|rules|audit|team|rollout|evals|build)(?:-(.+))?$/.exec(raw);
+  return m ? { tab: m[1], sub: m[2] || '' } : { tab: 'case', sub: '' };
 }
-// On a narrow screen the tab list scrolls sideways. Keep the open tab on screen so people can see where they are.
-function keepTabInView(tab) {
-  const nav = document.getElementById('nav');
-  if (!tab || nav.scrollWidth <= nav.clientWidth) return;
-  const n = nav.getBoundingClientRect();
-  const t = tab.getBoundingClientRect();
-  if (t.left < n.left + 8) nav.scrollLeft -= n.left + 8 - t.left;
-  else if (t.right > n.right - 8) nav.scrollLeft += t.right - (n.right - 8);
+const moreButton = document.getElementById('more-toggle');
+const extras = document.getElementById('extras');
+function menu(open) {
+  extras.hidden = !open;
+  moreButton.setAttribute('aria-expanded', String(open));
 }
 function route() {
   const { tab, sub } = parseHash();
+  const dialog = document.getElementById('evidence');
+  if (dialog.open) dialog.close();
+  menu(false);
   for (const [id] of TABS) {
     const on = id === tab;
     PANEL[id].hidden = !on;
-    const b = document.getElementById('t-' + id);
-    b.setAttribute('aria-selected', on ? 'true' : 'false');
-    b.tabIndex = on ? 0 : -1;
+    document.getElementById('t-' + id).setAttribute('aria-current', on ? 'page' : 'false');
   }
-  keepTabInView(document.getElementById('t-' + tab));
+  moreButton.classList.toggle('selected', extras.contains(document.getElementById('t-' + tab)));
   if (!rendered[tab]) { RENDER[tab](PANEL[tab]); rendered[tab] = true; }
-  if (tab !== lastTab) window.scrollTo(0, 0);
+  if (tab !== lastTab) {
+    window.scrollTo(0, 0);
+    if (lastTab !== null) PANEL[tab].focus({ preventScroll:true });
+  }
   if (SHOW[tab]) SHOW[tab](sub, lastTab === tab);
   lastTab = tab;
   if (HOOKS.afterRoute) HOOKS.afterRoute(tab, sub);
 }
 function buildNav() {
-  const nav = document.getElementById('nav');
-  TABS.forEach(([id, label], i) => {
+  const compact = matchMedia('(max-width: 900px)');
+  TABS.forEach(([id, label]) => {
     PANEL[id] = document.getElementById('p-' + id);
-    if (TAB_GROUP[id]) nav.append(h('span', { class: 'sep', 'aria-hidden': 'true' }), h('span', { class: 'grp', 'aria-hidden': 'true' }, TAB_GROUP[id]));
-    const b = h('button', { type: 'button', role: 'tab', id: 't-' + id, 'aria-controls': 'p-' + id, 'aria-selected': 'false', tabindex: '-1' }, label);
-    b.addEventListener('click', () => go(id));
-    b.addEventListener('keydown', (e) => {
-      const to = e.key === 'ArrowRight' ? i + 1 : e.key === 'ArrowLeft' ? i - 1 : e.key === 'Home' ? 0 : e.key === 'End' ? TABS.length - 1 : null;
-      if (to === null) return;
-      e.preventDefault();
-      const next = TABS[(to + TABS.length) % TABS.length][0];
-      go(next);
-      document.getElementById('t-' + next).focus();
-    });
-    nav.append(b);
+    const el = h('a', { id: 't-' + id, href: '#' + id, onclick: () => {menu(false);if (location.hash === '#' + id) window.scrollTo(0,0);} }, label);
+    extras.append(el);
   });
+  function organize() {
+    const primary = document.getElementById('primary');
+    TABS.forEach(([id],i) => (i < (compact.matches ? 2 : 5) ? primary : extras).append(document.getElementById('t-' + id)));
+    moreButton.classList.toggle('selected', !!extras.querySelector('[aria-current=page]'));
+    menu(false);
+  }
+  organize();
+  compact.addEventListener('change', organize);
+  moreButton.addEventListener('click', () => menu(extras.hidden));
+  document.addEventListener('click', e => { if (!e.target.closest('.more')) menu(false); });
+  document.addEventListener('focusin', e => { if (!e.target.closest('.more')) menu(false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !extras.hidden) { menu(false); moreButton.focus(); } });
 }
-
 /* The Overview, Questions and Rollout pages are in enterprise.js; the words are in content.js and the cost arithmetic in forecast.js. */
 
 /* ---------------------------------------------------------------- Run it */
@@ -251,7 +253,7 @@ const STEP = {
           const eff = d ? d.effect : 'allow';
           cls = eff === 'allow' ? 'pass' : eff === 'deny' ? 'stop' : 'hold';
           word = eff === 'allow' ? 'allowed' : eff === 'deny' ? 'denied' : 'needs approval';
-        } else if (k === 'replay') { cls = 'hold'; word = 'repeat: first result reused'; }
+        } else if (k === 'replay') { cls = 'hold'; word = 'repeat payment blocked'; }
         else { cls = 'stop'; word = 'rejected'; }
       }
       return h('div', { class: 'gate ' + cls }, h('b', null, `${i + 1}. ${label}`), h('small', null, word));
@@ -368,7 +370,7 @@ function renderRun(p) {
   select.addEventListener('change', () => go('run', rid(select.value)));
   p.append(h('section', null,
     h('h2', null, 'Replay a recorded conversation'),
-    h('p', { class: 'sub' }, "Pick one of the 39. Each step is what the agent's code did, in order. The model's replies are scripted, so you are looking at the code's decisions, not at a live AI."),
+    h('p', { class: 'sub' }, "Pick a recorded case. Each step is what the agent's code did, in order. The model's replies are scripted, so you are looking at the code's decisions, not at a live AI."),
     h('div', { class: 'run-grid' }, list,
       h('div', null,
         h('div', { class: 'casepick' }, h('label', { for: 'case-select' }, 'Conversation'), select),
@@ -948,7 +950,7 @@ function renderBuild(p) {
       h('div', { class: 'card' },
         h('h3', { style: 'margin-top:0' }, 'How this page stays honest'),
         h('ul', { style: 'margin:0 0 8px 18px;padding:0' },
-          h('li', null, h('code', null, 'python -m scripts.build_site_data'), ' runs all 39 cases through the real agent and writes the recording this page replays. CI runs it again with ', h('code', null, '--check'), ' and fails if the committed recording is out of date.'),
+          h('li', null, h('code', null, 'python -m scripts.build_site_data'), ' runs every scripted case through the real agent and writes the recording this page replays. CI runs it again with ', h('code', null, '--check'), ' and fails if the committed recording is out of date.'),
           h('li', null, h('code', null, 'node --test tests/site/engine_parity.test.cjs'), ' feeds the same inputs to the Python and to the in-browser copy of the rules and fails on any difference.'),
           h('li', null, h('code', null, 'tests/site/forecast.test.cjs'), ' checks the cost calculator against the cost the Python ledger recorded for the same conversations, and that odd input cannot give a negative or missing number.'),
           h('li', null, h('code', null, 'tests/site/content.test.cjs'), ' fails if a question, a tour stop or a link on the Questions and Rollout pages points at a conversation, file or page that does not exist, or if a number in the copy no longer matches the config.'),
@@ -968,7 +970,12 @@ function boot() {
   if (!window.Enterprise || !window.Forecast || !window.Content) { pill.className = 'pill bad'; pill.textContent = 'A page script did not load, so the page cannot run.'; return; }
   window.Enterprise.install({ D, E, h, chip, tile, code, scroller, usd, plural, rid, go, hashFor, parseHash, RENDER, SHOW, HOOKS, BY_ID, REPO,
     Content: window.Content, Forecast: window.Forecast });
+  if (!window.Pilot || !window.REFUND_CASE || !window.RETRIEVAL) {
+    pill.className = 'pill bad'; pill.textContent = 'Demo evidence is unavailable. Please reopen the complete preview.'; return;
+  }
+  window.Pilot.install({D, E, WORLD, h, RENDER, SHOW, usd, go});
   buildNav();
+  RENDER.fit(PANEL.fit); rendered.fit = true;
   const bad = CASES.filter((c) => !E.verifyAuditLines(c.audit).ok);
   const records = CASES.reduce((n, c) => n + c.audit.length, 0);
   const S = D.summary;

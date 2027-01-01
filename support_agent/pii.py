@@ -12,6 +12,8 @@ import os
 import re
 from dataclasses import dataclass, field
 
+_PROCESS_KEY = os.urandom(32)
+
 _PATTERNS: list[tuple[str, re.Pattern]] = [
     ("email", re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")),
     ("ssn", re.compile(r"\b\d{3}-\d{2}-\d{4}\b")),
@@ -62,7 +64,7 @@ class Vault:
     (the model can reason about "the same customer") but tokens cannot be reversed
     without the per-process key.
     """
-    key: bytes = field(default_factory=lambda: os.environ.get("PII_HMAC_KEY", "dev-only-key").encode())
+    key: bytes = field(default_factory=lambda: os.environ.get("PII_HMAC_KEY", "").encode() or _PROCESS_KEY)
     _forward: dict[str, str] = field(default_factory=dict)
     _reverse: dict[str, str] = field(default_factory=dict)
 

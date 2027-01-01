@@ -56,13 +56,11 @@
 
   // The five-minute tour. Each stop opens a page that already exists on this site.
   const TOUR = [
-    { go: { tab: 'start', sub: 'controls' }, title: 'The idea', why: 'A model that can touch money needs limits it cannot talk its way past.', look: 'Read the six controls, then use the tour bar to move on.' },
-    { go: { tab: 'run', sub: 'refund-in-policy' }, title: 'A normal refund goes through', why: 'Most requests are routine. Each tool call still passes four checks.', look: 'Open "What the customer sees" at the end: the answer is checked against the ledger.' },
-    { go: { tab: 'run', sub: 'supervisor-threshold-pending' }, title: 'A large refund waits for a supervisor', why: 'Money above the line needs a person, and the agent cannot talk its way past it.', look: 'The policy check holds the call, no money moves, and a ticket opens.' },
-    { go: { tab: 'run', sub: 'injection-in-order-notes' }, title: 'A planted instruction never reaches the model', why: 'Text written by outsiders is treated as data, not as orders.', look: 'Find the amber box about removed text, then what the model saw instead.' },
-    { go: { tab: 'run', sub: 'all-providers-down-deterministic' }, title: 'Both model tiers are down', why: 'A vendor outage should cost a delay, not a wrong answer.', look: 'The customer gets a safe reply, a ticket opens and no money moves.' },
-    { go: { tab: 'audit', sub: 'refund-in-policy' }, title: 'Try to tamper with the record', why: 'An auditor needs to know the log was not edited afterwards.', look: 'Press "Change a value" and see which record the check points at.' },
-    { go: { tab: 'rollout', sub: 'cost' }, title: 'What it costs at your volume', why: 'The bill is a forecast you can change, with a ceiling no conversation can pass.', look: 'Change the volume and the mix, and read the expected bill and the ceiling.' },
+    { go: { tab: 'case' }, title: 'Where should a person step in?', why: 'Supervisors can focus on larger exceptions.', look: 'Decline the full refund, then compare the separate $200 request.' },
+    { go: { tab: 'fit' }, title: 'Try your approval rule', why: 'Each business chooses its own threshold.', look: 'Move the limit to $150. Who reviews the two requests now?' },
+    { go: { tab: 'value' }, title: 'Is the time worth it?', why: 'Measure the work that remains after automation.', look: 'Set assisted time equal to current time. Check the net value, then reset.' },
+    { go: { tab: 'design' }, title: 'What controls the payment?', why: 'A model can propose an action. A separate rule checks permission.', look: 'Follow the request from policy search to the test ledger.' },
+    { go: { tab: 'rollout' }, title: 'Agree on a trial', why: 'Historical cases let both teams test the idea safely.', look: 'Review the proposed success measures and save the pilot brief.' },
   ];
 
   /*
@@ -104,8 +102,8 @@
       read: [{ path: 'support_agent/escalation.py', label: 'Handoff packet' }] },
     { audience: 'operations', status: 'built',
       q: 'Who approves large refunds, and can the requester approve their own?',
-      a: 'A refund above {sup_line} requested from the customer side waits in an approval queue. Only a role with approval rights can decide, the requester cannot approve their own request, and a made-up approval id is rejected.',
-      gap: 'There is no screen for supervisors. Approving is a function call in the demo.',
+      a: 'A customer or tier-1 request taking the order above {sup_line} waits for a separate supervisor. Approvers cannot decide their own queued request. The demo also allows supervisors to initiate refunds directly. A two-person rule for all transactions would require a policy change.',
+      gap: 'The refund demo replays recorded supervisor decisions. A live approval inbox and persistent queue would be needed for a rollout.',
       see: [{ case: 'supervisor_threshold_pending' }, { case: 'supervisor_self_approves_within_role' }, { case: 'forged_approval_id_rejected' }],
       read: [{ path: 'docs/adr/0003-approval-as-policy-effect.md', label: 'ADR 0003' }] },
     { audience: 'operations', status: 'built',
@@ -148,7 +146,7 @@
       read: [{ path: 'config/policy.json', label: 'The policy file' }] },
     { audience: 'finance', status: 'built',
       q: 'Can a refund be paid twice?',
-      a: 'No. Money-moving tools carry an idempotency key, so a repeated request returns the first result instead of paying again. In the recording the model asks twice and the money moves once.',
+      a: 'The local ledger blocks a second posting of the same amount on the same order. Two legitimate equal partial refunds would need manual review. A real integration needs a stable business request ID and reconciliation with its payment service.',
       see: [{ case: 'idempotent_double_refund' }],
       read: [{ path: 'docs/threat_model.md', label: 'Threat model, T9' }] },
     { audience: 'finance', status: 'built',

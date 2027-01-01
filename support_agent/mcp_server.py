@@ -13,12 +13,14 @@ import json
 import os
 import sys
 
+from .agent import Agent
 from .audit import AuditLog
 from .config import roles, runtime_dir
-from .knowledge import KnowledgeBase
+from .inference.router import Router
+from .pii import Vault
 from .policy import PolicyEngine
-from .tools import SchemaError, Store, ToolError, build_registry
-from .types import Effect, Principal, RiskTier
+from .tools import SchemaError, Store
+from .types import Principal, ToolCall
 
 PROTOCOL_VERSION = "2025-06-18"
 
@@ -26,9 +28,10 @@ PROTOCOL_VERSION = "2025-06-18"
 class MCPServer:
     def __init__(self, store: Store | None = None, principal: Principal | None = None, audit: AuditLog | None = None):
         self.store = store or Store()
-        self.registry = build_registry(self.store, KnowledgeBase())
         self.policy = PolicyEngine()
         self.audit = audit or AuditLog()
+        self.agent = Agent(self.store, Router({}), policy_engine=self.policy, audit=self.audit)
+        self.registry = self.agent.registry
         self.principal = principal or Principal(os.environ.get("MCP_PRINCIPAL_SUBJECT", "mcp-client"),
                                                 os.environ.get("MCP_PRINCIPAL_ROLE", "auditor"),
                                                 os.environ.get("MCP_PRINCIPAL_EMAIL"))
@@ -37,6 +40,8 @@ class MCPServer:
         return set(roles()["roles"].get(self.principal.role, {}).get("tools", []))
 
     def handle(self, req: dict) -> dict | None:
+        if not isinstance(req, dict) or not isinstance(req.get("params", {}), dict):
+            return self._err(None, -32600, "invalid request")
         rid, method, params = req.get("id"), req.get("method"), req.get("params") or {}
         if method == "initialize":
             return self._ok(rid, {"protocolVersion": PROTOCOL_VERSION, "capabilities": {"tools": {"listChanged": False}},
@@ -53,30 +58,24 @@ class MCPServer:
 
     def _call(self, rid, name: str, args: dict) -> dict:
         try:
-            spec = self.registry.validate_call(name, args)
+            if not isinstance(name, str):
+                raise SchemaError("expected tool name")
+            self.registry.validate_call(name, args)
         except SchemaError as e:
             return self._err(rid, -32602, str(e))
-        context = {}
-        if spec.scope_arg and spec.scope_arg in args:
-            context["record_email"] = args[spec.scope_arg]
-        if spec.risk is RiskTier.money:
-            o = self.store.get(args.get("order_id", ""))
-            context["eligibility"] = self.store.eligibility(o) if o and o.email.lower() == args.get("email", "").lower() else {"eligible": False, "reasons": ["no such order"], "max_refund": 0}
-            context["refunds_last_30_days"] = self.store.refunds_last_30_days(o.email) if o else 0
-            if args.get("approval_id"):
-                context["approval_id"] = args["approval_id"]
-        d = self.policy.evaluate(self.principal, name, spec.risk, args, context)
-        self.audit.append("mcp.tools/call", self.principal.subject, tool=name, effect=d.effect.value, rule=d.rule)
-        if d.effect is Effect.deny:
-            return self._ok(rid, {"content": [{"type": "text", "text": json.dumps({"error": d.reason, "rule": d.rule})}], "isError": True})
-        if d.effect is Effect.require_approval:
-            return self._ok(rid, {"content": [{"type": "text", "text": json.dumps({"status": "pending_approval", "approval_id": d.approval_id})}], "isError": False})
-        try:
-            out = spec.handler(**args)
-            out.pop("_untrusted_fields", None)
-            return self._ok(rid, {"content": [{"type": "text", "text": json.dumps(out)}], "isError": False})
-        except ToolError as e:
-            return self._ok(rid, {"content": [{"type": "text", "text": json.dumps({"error": str(e)})}], "isError": True})
+        trace, decisions = [], []
+        cid = f"mcp-{rid}"
+        out = self.agent._dispatch(ToolCall(str(rid), name, args), self.principal, Vault(), cid, cid,
+                                   decisions, {}, trace)
+        rule = trace[-1]["rule"]
+        self.audit.append("mcp.tools/call", self.principal.subject, tool=name,
+                          effect=decisions[-1]["effect"] if decisions else "deny",
+                          rule=rule, policy_version=self.policy.cfg["version"])
+        result = {k: v for k, v in out.items() if not k.startswith("_")}
+        if "error" in result:
+            result.setdefault("rule", rule)
+        return self._ok(rid, {"content": [{"type": "text", "text": json.dumps(result)}],
+                              "isError": "error" in result})
 
     @staticmethod
     def _ok(rid, result):
@@ -88,7 +87,7 @@ class MCPServer:
 
 
 def serve(stdin=sys.stdin, stdout=sys.stdout):
-    server = MCPServer(audit=AuditLog(runtime_dir() / "audit.jsonl"))
+    server = MCPServer(store=Store(journal=runtime_dir() / "refunds.sqlite"), audit=AuditLog(runtime_dir() / "mcp-audit.jsonl"))
     for line in stdin:
         line = line.strip()
         if not line:

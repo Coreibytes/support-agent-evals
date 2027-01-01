@@ -52,7 +52,7 @@ window.Enterprise = {
           h('span', { class: 'tl' }, on ? s.look : 'You have moved away from this stop.')),
         h('div', { class: 'tbtns' },
           tour > 0 ? btn('Back', () => goStop(tour - 1)) : null,
-          on ? (last ? btn('Finish', () => { endTour(); go('start'); }, '') : btn('Next stop', () => goStop(tour + 1), '')) : btn('Return to this stop', () => goStop(tour), ''),
+          on ? (last ? btn('Finish', () => { endTour(); go('case'); }, '') : btn('Next stop', () => goStop(tour + 1), '')) : btn('Return to this stop', () => goStop(tour), ''),
           btn('End tour', endTour))));
       syncStick();
     }
@@ -111,7 +111,7 @@ window.Enterprise = {
 
         h('section', { id: 'tour' },
           h('h2', null, 'The five-minute tour'),
-          h('p', { class: 'sub' }, 'Seven stops, each on a page of this site. The tour bar at the top keeps your place and takes you to the next one.'),
+          h('p', { class: 'sub' }, 'Five stops, each on a page of this site. The tour bar at the top keeps your place and takes you to the next one.'),
           h('div', { class: 'card' },
             h('ol', { class: 'tourlist' }, C.TOUR.map((s, i) => h('li', null, h('div', { class: 'trow' },
               h('div', null, h('b', null, s.title), h('div', { class: 'note' }, s.why)),
@@ -241,28 +241,58 @@ window.Enterprise = {
           h('tbody', null, C.decisions(D).map((d) => h('tr', null, h('td', null, d.decision), h('td', null, h('b', null, d.setting)), h('td', null, code(d.where)), h('td', null, d.owner)))))));
     }
 
+    const charter = [
+      ['Scope and data', 'Support Operations selects 100 de-identified historical cases. Include 50 routine, 25 approvals, 15 ineligible and 10 unclear cases. Reserve 20 as a blind check. Record decision, handling minutes, escalation and rework. Use the same mix for comparison.'],
+      ['Access and ownership', 'Security approves read-only access, retention and deletion. IT supplies ticket ID, order ID, amount, currency, delivered date, requester role, balance and policy version. Return the recommendation, source, reason, reviewer and trace ID to a test queue. No payment connection.'],
+      ['Proposed success measures', 'Compare total human minutes on the same cases, including review. Target at least 20% less time, at least 95% agreement with adjudicated decisions, no unauthorized actions or data exposure, and correct evidence for every policy answer. Escalate missing evidence. Test review within 4 hours.'],
+      ['Consumption and value', 'Finance validates rates, staffing impact and setup cost. The platform owner maps observed usage to contracted units and compares with available capacity. Agree a spending limit before a live trial. Expand only if measured value covers cost and controls pass.'],
+      ['Stop and recover', 'If access, approvals or evidence fail, stop the trial. Route cases to the existing manual queue, retain approved audit evidence and reconcile affected IDs. Security and Support sign off before replay.'],
+      ['Delivery acceptance', 'Delivery owner __________  Sponsor __________  Date __________  Data map and permissions [ ]  Acceptance tests and exceptions [ ]  Fallback rehearsal [ ]  Metering and budget [ ]  Open issues and owners __________'],
+      ['Handoff and feedback', 'Solution Consulting delivers the data map, policy version, exceptions, acceptance tests and cost assumptions to the customer and implementation partner. Product receives reproducible gaps with severity and owner. The sponsor decides whether to extend, revise or stop.']
+    ];
+    const plan = window.clientPlan = {
+      limit: D.config.policy.refund.supervisor_approval_above_usd, requirements: [],
+      scope: '', value: '', render() {},
+      save() {
+        if (!plan.value) return;
+        const content = [plan.scope, plan.value, ...charter.map(([title,body])=>title+'\n'+body)].join('\n\n');
+        const url = URL.createObjectURL(new Blob([content],{type:'text/plain;charset=utf-8'}));
+        const a=h('a',{href:url,download:'Northlight-pilot-brief.txt'});
+        document.body.append(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),2000);
+      }
+    };
     function costSection() {
       const list = F.shapes(D);
       const basePrices = F.defaultPrices(D);
       const cap = D.config.policy.budgets.max_cost_usd_per_conversation;
       const field = (id, label, attrs) => h('div', { class: 'field' }, h('label', { for: id }, label), h('input', { type: 'number', id, min: '0', inputmode: 'decimal', ...attrs }));
-      const volume = field('fc-volume', 'Conversations per month', { step: '100', value: String(F.DEFAULTS.volume) });
-      const size = field('fc-size', 'Size of each model call, compared with the recordings (×)', { step: '0.5', min: '0.1', value: String(F.DEFAULTS.size) });
+      const volume = field('fc-volume', 'Monthly tickets', { step: '1', max:'100000000', value: String(F.DEFAULTS.volume) });
+      const size = field('fc-size', 'Size of each model call, compared with the recordings (×)', { step: 'any', min: '0.1', value: String(F.DEFAULTS.size) });
       const mixFields = list.map((s) => field('fc-mix-' + s.id, `${s.label} (%)`, { step: '1', value: String(s.mix) }));
       const priceFields = {
-        fast: { in: field('fc-p-fast-in', 'Fast tier, input', { step: '0.01', value: String(basePrices.fast.in) }), out: field('fc-p-fast-out', 'Fast tier, output', { step: '0.01', value: String(basePrices.fast.out) }) },
-        strong: { in: field('fc-p-strong-in', 'Strong tier, input', { step: '0.01', value: String(basePrices.strong.in) }), out: field('fc-p-strong-out', 'Strong tier, output', { step: '0.01', value: String(basePrices.strong.out) }) },
+        fast: { in: field('fc-p-fast-in', 'Fast tier, input', { step: 'any', value: String(basePrices.fast.in) }), out: field('fc-p-fast-out', 'Fast tier, output', { step: 'any', value: String(basePrices.fast.out) }) },
+        strong: { in: field('fc-p-strong-in', 'Strong tier, input', { step: 'any', value: String(basePrices.strong.in) }), out: field('fc-p-strong-out', 'Strong tier, output', { step: 'any', value: String(basePrices.strong.out) }) },
       };
       const val = (box) => { const v = parseFloat(box.querySelector('input').value); return Number.isFinite(v) && v >= 0 ? v : 0; };
       const mixNote = h('p', { class: 'note', style: 'margin:0 0 10px' });
       const tilesOut = h('div', { 'aria-live': 'polite' });
       const kindsOut = h('div');
       const movesOut = h('div');
-      const reset = h('button', { class: 'btn alt sm', type: 'button' }, 'Reset to the starting numbers');
+      const reset = h('button', { class: 'btn alt sm', type: 'button' }, 'Reset assumptions');
 
+      const fields = [
+        ['adoption','Tickets using AI (%)',60,100], ['current','Current minutes per ticket',10,1440],
+        ['assisted','AI minutes before extra review',5.8,1440], ['review','Extra minutes per approval',5,1440], ['reuse','Freed time the team can use (%)',50,100], ['rate','Labor cost per hour ($)',40,10000],
+        ['fixed','Other monthly costs ($)',1500,1e9], ['setup','One-time setup ($)',10000,1e9]
+      ];
+      const labor = fields.map(([key,label,value,max])=>field('bc-'+key,label,{value,step:'any',max}));
+      const workload=h('p',{class:'note bc-workload'});
+      const headline = h('div', {class:'business-out', 'aria-live':'polite'});
+      const all = [volume, ...labor, size, ...mixFields, priceFields.fast.in, priceFields.fast.out, priceFields.strong.in, priceFields.strong.out];
+      const signed = n => (n < 0 ? '−' : '') + dollars(Math.abs(n));
       function inputs() {
         return {
-          volume: val(volume), size: val(size), cap,
+          volume: val(volume)*val(labor[0])/100, size: val(size), cap,
           mix: Object.fromEntries(list.map((s, i) => [s.id, val(mixFields[i])])),
           prices: { fast: { in: val(priceFields.fast.in), out: val(priceFields.fast.out) }, strong: { in: val(priceFields.strong.in), out: val(priceFields.strong.out) } },
         };
@@ -288,12 +318,55 @@ window.Enterprise = {
         r.input = input;
         const total = list.reduce((n, s, i) => n + val(mixFields[i]), 0);
         mixNote.textContent = Math.round(total) === 100 ? 'The mix adds up to 100%.' : `The mix adds up to ${Math.round(total)}%. It is scaled to 100% for the forecast.`;
+        const invalid = all.find(box=>{
+          const el=box.querySelector('input');
+          return el.value==='' || !el.validity.valid || val(box)>1e9;
+        });
+        if (invalid || total===0) {
+          workload.textContent=''; plan.value=''; plan.net=null; plan.render();
+          headline.replaceChildren(h('h2',null,'Check your assumptions'),h('p',null,invalid ?
+            'Enter a valid value for '+invalid.querySelector('label').textContent+'.' : 'Set at least one ticket type above zero under Model usage.'));
+          mixNote.textContent=total===0?'Enter a nonzero mix.':'Check the fields above.';
+          for (const output of [tilesOut,kindsOut,movesOut]) output.replaceChildren();
+          return;
+        }
+        const a={volume:val(volume),...Object.fromEntries(fields.map(([key],i)=>[key,val(labor[i])]))};
+        a.limit=plan.limit;
+        a.eligibleShare=r.rows.find(row=>row.id==='refund_in_policy').share;
+        const v=F.business(a,r.monthly);
+        const breakEven=v.breakEven===null||v.breakEven>100?'Out of reach':(Math.ceil(v.breakEven*10)/10)+'% of freed time';
+        plan.workload='Illustrative mix at '+dollars(plan.limit)+' · '+whole(v.reviews)+' supervisor reviews per month · '+whole(v.extraHours)+' review hours.';
+        workload.textContent=plan.workload;
+        const net=signed(v.net);
+        const payback=v.payback===null?'No payback':v.payback===0?'No setup cost':(Math.ceil(v.payback*10)/10).toLocaleString('en-US')+' months';
+        const line=(label,value)=>h('div',{class:'bc-line'},h('span',null,label),h('b',null,value));
+        const bar=(label,value,style)=>h('div',{class:'bc-bar'},line(label,whole(value)+' h'),
+          h('div',{class:'track'},h('div',{class:style,style:'width:'+(100*value/Math.max(1,v.before,v.after))+'%'})));
+        const usage=whole(r.calls)+' model calls on '+whole(v.assisted)+' assisted tickets per month';
+        headline.replaceChildren(h('span',{class:'eyebrow'},'Estimated net capacity value per month'),
+          h('div',{class:'net',id:'bc-net'},net),
+          h('p',null,v.net>0?v.year>=0?'Estimated first-year value covers setup. Validate staff time in a pilot.':'Ongoing value is positive, but year one falls short of setup.':'The estimated benefit does not cover ongoing costs. Revisit the scope.'),
+          bar('Today',v.before,'today'),bar('With AI and review',v.after,'after'),
+          line('Staff hours freed',whole(v.hours)),line('Usable time value',signed(v.capacity)),
+          line('Year-one break-even',breakEven),
+          line('Model usage',dollars(r.monthly)),line('Other monthly costs',dollars(a.fixed)),
+          line('Setup payback',payback),line('Year one after setup',signed(v.year)),
+          h('p',{class:'usage'},usage+'.'),h('a',{class:'pilotbtn',href:'#rollout'},'Review the pilot plan'));
+        plan.net=v.net;
+        plan.value=['Illustrative business case · USD',a.volume+' tickets per month at '+a.adoption+'% adoption. '+a.current+' current minutes vs '+a.assisted+' assisted minutes before extra review. Labor '+dollars(a.rate)+'/hour.',
+          plan.workload+' '+a.review+' minutes per approval. Eligible refund share '+(100*a.eligibleShare).toFixed(1)+'%. Equal-weight test amounts in USD '+F.SAMPLE.join(', ')+'. Usable time '+a.reuse+'%. Year-one break-even — '+breakEven+'.',
+          whole(v.before)+' baseline hours vs '+whole(v.after)+' assisted hours across all tickets. Capacity '+signed(v.capacity)+' minus model '+dollars(r.monthly)+' and other monthly costs '+dollars(a.fixed)+' = '+net+' monthly. Setup '+dollars(a.setup)+'. Payback — '+payback+'. Year one '+signed(v.year)+'.',
+          usage+'. Estimated tokens in/out '+whole(r.tokensIn)+' / '+whole(r.tokensOut)+'. Model size multiplier '+input.size+'.',
+          r.rows.map(row=>row.label+' '+(100*row.share).toFixed(1)+'%').join(', '),
+          'Placeholder prices per million input/output tokens — fast '+input.prices.fast.in+'/'+input.prices.fast.out+', strong '+input.prices.strong.in+'/'+input.prices.strong.out+'.',
+          'Time has capacity value only if reusable. These are assumptions. No cash savings or vendor entitlements are established.'].join('\n');
+        plan.render();
         const shown = (n) => (n < 1 ? bill(n) : dollars(n));
         tilesOut.replaceChildren(
           h('div', { class: 'grid3', style: 'margin-bottom:10px' },
             tile(shown(r.monthly), 'expected model cost per month', 'ok'),
             tile(bill(r.perConversation), 'per conversation, on average'),
-            tile(shown(r.ceiling), `most it can cost if every conversation reached the ${usd(cap)} cap`),
+            tile(shown(r.ceiling), `budget reference at the ${usd(cap)} cap`),
             tile(whole(r.calls), 'model calls per month'),
             tile(`${compact(r.tokensIn)} in, ${compact(r.tokensOut)} out`, 'tokens per month'),
             tile(Math.round(r.strongShare * 100) + '%', 'of conversations on the strong tier')),
@@ -318,8 +391,9 @@ window.Enterprise = {
               return h('tr', null, h('td', null, label), h('td', { class: 'n' }, shown(alt.monthly)), h('td', { class: 'n' }, (d >= 0 ? '+' : '') + Math.round(d) + '%'));
             })))));
       }
-      [volume, size, ...mixFields, priceFields.fast.in, priceFields.fast.out, priceFields.strong.in, priceFields.strong.out].forEach((box) => box.querySelector('input').addEventListener('input', update));
+      all.forEach((box) => box.querySelector('input').addEventListener('input', update));
       reset.addEventListener('click', () => {
+        labor.forEach((box,i)=>{box.querySelector('input').value=fields[i][2];});
         volume.querySelector('input').value = F.DEFAULTS.volume;
         size.querySelector('input').value = F.DEFAULTS.size;
         list.forEach((s, i) => { mixFields[i].querySelector('input').value = s.mix; });
@@ -327,6 +401,7 @@ window.Enterprise = {
         priceFields.strong.in.querySelector('input').value = basePrices.strong.in; priceFields.strong.out.querySelector('input').value = basePrices.strong.out;
         update();
       });
+      plan.calculate=update;
       update();
 
       const REAL = [
@@ -335,20 +410,32 @@ window.Enterprise = {
         ['notbuilt', 'Split those averages by kind of request, using your own ticket categories, and replace the four recorded examples and the placeholder mix above.'],
         ['notbuilt', 'Compare the forecast with the actual bill every month and raise an alert when the gap passes a set size.'],
       ];
-      return h('section', { id: 'cost' },
-        h('h2', null, 'What it costs at your volume'),
-        h('p', { class: 'sub' }, h('span', { class: 'chip warn' }, 'Simulated'), ' No model was called. The token counts are estimates from the size of the text the agent sends in four recorded conversations, and the prices are the placeholders in the config file. The mix and the volume are placeholders too. Change them and read how the bill moves.'),
+      return h('section', { id: 'cost',class:'pilot' },
+        h('div',{class:'pilot-head'},h('div',null,h('h1',null,'Is a pilot worth the time?'),
+          h('p',null,'Try your own numbers. These estimates value staff time. Only time you can put to use creates a benefit.')),reset),
+        h('div',{class:'fitgrid business'},
+          h('div',{class:'paper'},
+            h('h2',null,'Your assumptions'),
+            h('p',{class:'note'},'Illustrative figures in USD. Include rework in assisted time. Approval time is added separately.'),
+            h('div',{class:'formgrid'},volume,...labor),
+            workload,h('a',{href:'#fit'},'Change the approval limit'),
+            h('details',null,h('summary',null,'How the estimate works'),
+              h('p',null,'Hours freed = assisted tickets × minutes saved ÷ 60, less supervisor hours. Multiply usable hours by labor cost, then subtract model and other ongoing costs. Payback divides setup by positive monthly value. Break-even is the share of freed time needed to cover year-one costs.'),
+              h('p',null,'The eligible refund share comes from the ticket mix. We estimate review rates with ten equally weighted fictional requests in USD — '+F.SAMPLE.join(', ')+'. Each amount above your limit adds a review. Model calls use a fixed mix. Replace both assumptions in a pilot.'),
+              h('p',null,'Unassisted tickets keep their current handling time. Enter platform, training and operating costs yourself. Cash savings depend on staffing decisions.'))),headline),
+        h('details',{class:'model-detail'},h('summary',null,'Model usage, ticket mix and sample prices'),
+        h('p', { class: 'sub' }, 'Four scripted conversations provide estimated token counts. Replace sample rates and mix with pilot measurements. Calls and tokens are not contracted platform units.'),
         h('div', { class: 'grid2' },
           h('div', { class: 'card' },
-            h('h3', { style: 'margin-top:0' }, 'Your assumptions'),
-            h('div', { class: 'formgrid' }, volume, size),
+            h('h3', { style: 'margin-top:0' }, 'AI-assisted tickets'),
+            size,
             h('h4', null, 'What people ask for'),
             h('div', { class: 'formgrid' }, mixFields),
             mixNote,
             h('details', null, h('summary', null, 'Price per million tokens'),
               h('p', { class: 'note' }, 'Placeholders from the config file, not a quote from any vendor. Use your contract prices.'),
               h('div', { class: 'formgrid' }, priceFields.fast.in, priceFields.fast.out, priceFields.strong.in, priceFields.strong.out)),
-            h('div', { class: 'row', style: 'margin-top:8px' }, reset)),
+            ),
           h('div', { class: 'card' }, h('h3', { style: 'margin-top:0' }, 'What it comes to'), tilesOut)),
         h('div', { class: 'card' }, h('h3', { style: 'margin-top:0' }, 'What each kind of request costs'),
           h('p', { class: 'note' }, 'Each row is one recorded conversation, scaled by the mix. Open it to see the steps behind the numbers.'), kindsOut),
@@ -356,11 +443,30 @@ window.Enterprise = {
         h('div', { class: 'card' },
           h('h3', { style: 'margin-top:0' }, 'From this simulation to a real forecast'),
           h('ul', { class: 'steps' }, REAL.map(([k, t]) => h('li', null, statusChip(k), ' ', t))),
-          h('p', { class: 'note', style: 'margin:8px 0 0' }, 'This covers model usage only. It leaves out hosting, people, review time and tooling, and it assumes the same setup as the recordings: an agent that sends about 900 tokens of instructions and tool definitions with every call.')));
+          h('p', { class: 'note', style: 'margin:8px 0 0' }, 'The business case combines this usage with labor and operating assumptions.'))));
     }
 
+    const valuePanel=costSection();
+    RENDER.value=p=>p.append(valuePanel);
     function renderRollout(p) {
-      p.append(phasesSection(), decisionsSection(), costSection());
+      const summary=h('div',{class:'plan-summary'});
+      const save=h('button',{class:'pilotbtn',type:'button',onclick:()=>plan.save()},'Save pilot brief');
+      const previous=plan.render;
+      plan.render=()=>{
+        previous();
+        save.disabled=!plan.value;
+        summary.replaceChildren(
+          h('div',null,h('b',null,'Proposed automatic limit'),h('strong',null,usd(plan.limit)),h('a',{href:'#fit'},'Edit your rules')),
+          h('div',null,h('b',null,'Monthly capacity after cost'),h('strong',null,plan.value?plan.net.toLocaleString('en-US',{style:'currency',currency:'USD'}):'Check inputs'),h('a',{href:'#value'},'Edit assumptions')),
+          h('div',null,h('b',null,'Conditions to test'),h('p',null,plan.requirements.join(' · ')||'Standard workflow')));
+      };
+      plan.render();
+      p.append(h('div',{class:'pilot'},h('div',{class:'pilot-head'},h('div',null,h('h1',null,'Should we test 100 closed cases?'),
+        h('p',null,'Proposed read-only trial. Compare recommendations with human decisions before enabling any writes.')),save),
+        summary,h('div',{class:'paper charter'},h('h2',null,'What would justify expanding?'),
+          h('p',null,'Proposed targets · 20% less handling time · 95% decision agreement · zero unauthorized actions or data exposure.'),
+          ...charter.map(([title,body])=>h('details',null,h('summary',null,title),h('p',null,body))))),
+          phasesSection(), decisionsSection());
     }
     RENDER.rollout = renderRollout;
     SHOW.rollout = (sub) => { if (['path', 'decisions', 'cost'].includes(sub)) scrollToId(sub); };

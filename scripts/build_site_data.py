@@ -59,11 +59,13 @@ def fixed_world(seed: str):
             return RECORD_START + timedelta(seconds=tick[0])
 
     saved = (uuid.uuid4, audit_module.datetime, os.environ.pop("PII_HMAC_KEY", None))
+    os.environ["PII_HMAC_KEY"] = "dev-only-key"  # synthetic fixtures only
     uuid.uuid4, audit_module.datetime = uuid4, Clock
     try:
         yield
     finally:
         uuid.uuid4, audit_module.datetime = saved[0], saved[1]
+        os.environ.pop("PII_HMAC_KEY", None)
         if saved[2] is not None:
             os.environ["PII_HMAC_KEY"] = saved[2]
 
@@ -122,7 +124,7 @@ def instrument(agent, tracer, timeline: list, order: dict) -> None:
 
 
 def build_steps(case: dict, result, timeline: list) -> list[dict]:
-    vault = Vault()
+    vault = Vault(key=b"dev-only-key")  # synthetic display values
     found = detect(case["user"])
     safe = vault.pseudonymise(case["user"])
     steps: list[dict] = [{"kind": "input", "raw": case["user"], "safe": safe,
@@ -321,7 +323,13 @@ def modules_export() -> list[dict]:
 def unit_test_count() -> int:
     n = 0
     for f in sorted((ROOT / "tests").glob("test_*.py")):
-        n += sum(1 for node in ast.walk(ast.parse(f.read_text())) if isinstance(node, ast.FunctionDef) and node.name.startswith("test_"))
+        for node in ast.walk(ast.parse(f.read_text())):
+            if isinstance(node, ast.FunctionDef) and node.name.startswith("test_"):
+                count = 1
+                for dec in node.decorator_list:
+                    if isinstance(dec, ast.Call) and getattr(dec.func, "attr", "") == "parametrize":
+                        count *= len(dec.args[1].elts)
+                n += count
     return n
 
 

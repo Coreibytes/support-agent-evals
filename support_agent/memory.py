@@ -33,8 +33,8 @@ class ConversationStore:
                         (conversation_id, subject, role, text, datetime.now(UTC).isoformat()))
         self.db.commit()
 
-    def history(self, conversation_id: str) -> list[dict]:
-        rows = self.db.execute("SELECT role, content FROM turns WHERE conversation_id=? ORDER BY id", (conversation_id,))
+    def history(self, conversation_id: str, subject: str) -> list[dict]:
+        rows = self.db.execute("SELECT role, content FROM turns WHERE conversation_id=? AND subject=? ORDER BY id", (conversation_id, subject))
         return [{"role": r, "content": c} for r, c in rows]
 
     def erase(self, subject: str) -> int:

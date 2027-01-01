@@ -34,10 +34,10 @@ class AuditLog:
                 self._prev = rec["hash"]
 
     def append(self, event: str, actor: str, **fields) -> dict:
-        body = {"ts": datetime.now(UTC).isoformat(), "event": event, "actor": actor,
-                "prev": self._prev, **{k: _scrub(v) for k, v in fields.items()}}
-        body["hash"] = hashlib.sha256(_canon(body).encode()).hexdigest()
         with self._lock:
+            body = {"ts": datetime.now(UTC).isoformat(), "event": event, "actor": redact(actor),
+                    "prev": self._prev, **{k: _scrub(v) for k, v in fields.items()}}
+            body["hash"] = hashlib.sha256(_canon(body).encode()).hexdigest()
             self.records.append(body)
             self._prev = body["hash"]
             if self.path:
@@ -65,6 +65,6 @@ def _scrub(v):
         return redact(v)
     if isinstance(v, dict):
         return {k: _scrub(x) for k, x in v.items()}
-    if isinstance(v, list):
+    if isinstance(v, (list, tuple)):
         return [_scrub(x) for x in v]
     return v

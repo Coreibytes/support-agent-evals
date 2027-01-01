@@ -1,31 +1,36 @@
-# Northlight support agent: a governed, observable tool-calling agent with evals in CI
+# Northlight | Who can approve a $320 refund?
 
-**Portfolio demo by Habib Ferdous, December 2026.** The store, customers and orders are fictional. Nothing here is a client's data or a client's number. What it shows is how I build an agent that a business can actually put in front of customers: policy enforced in code, money and personal data under control, every decision explainable, cost and outages handled, and a regression suite that blocks the merge when safety slips.
+**Habib Ferdous · Independent portfolio prototype**
 
-[![ci](https://github.com/Coreibytes/support-agent-evals/actions/workflows/ci.yml/badge.svg)](https://github.com/Coreibytes/support-agent-evals/actions/workflows/ci.yml)
-[![Live walkthrough](https://img.shields.io/badge/live%20walkthrough-open%20it-2f5bd2)](https://coreibytes.github.io/support-agent-evals/)
+[Try the refund simulation](https://coreibytes.github.io/support-agent-evals/) · [Test the business case](https://coreibytes.github.io/support-agent-evals/#value) · [Try the invoice exception](https://coreibytes.github.io/support-agent-evals/#design-finance)
 
-## See it in five minutes
+A customer reports a damaged standing desk converter. The agent finds the returns policy, checks the order and requests a $320 refund. The automatic limit is $250. A supervisor can approve or decline, and the refund stays at $0 until a second tool call passes the checks. A separate $200 example shows the automatic path.
 
-**[Open the live walkthrough](https://coreibytes.github.io/support-agent-evals/).** It explains the agent the way you would explain it to a support, finance, security and IT team: what it controls, what happens to the hard cases, and what it would cost at your volume. It runs in your browser with nothing to install. The model replies are scripted and the store is made up, and each page says which parts are built and which are only proposed. The page's source is in `site/`.
+Open `site/index.html` in a browser. The store and ledger are fictional. The browser replays Python runs with scripted model replies. It never sends payment instructions. Each example starts with a fresh balance.
 
-| If your question is | Start here |
-| --- | --- |
-| Is it safe in front of customers, and what will it cost? | [Overview](https://coreibytes.github.io/support-agent-evals/#start) and [Rollout and cost](https://coreibytes.github.io/support-agent-evals/#rollout) |
-| What happens to the hard cases, and what lands on my team? | [A refund that needs a person](https://coreibytes.github.io/support-agent-evals/#run-refund-outside-window) and [Questions for support](https://coreibytes.github.io/support-agent-evals/#team-operations) |
-| Can it be tricked, and does personal data leak? | [A planted instruction never reaches the model](https://coreibytes.github.io/support-agent-evals/#run-injection-in-order-notes) and [Questions for security](https://coreibytes.github.io/support-agent-evals/#team-security) |
-| Who controls the money, and can you prove what happened? | [Tamper with an audit log](https://coreibytes.github.io/support-agent-evals/#audit-refund-in-policy) and [Questions for finance](https://coreibytes.github.io/support-agent-evals/#team-finance) |
-| How does it connect to our systems, and how is it run? | [Where it plugs into your systems](https://coreibytes.github.io/support-agent-evals/#team-plugs) and [How it is built](https://coreibytes.github.io/support-agent-evals/#build) |
+[Architecture and four diagrams](docs/ARCHITECTURE.md) · [Refund walkthrough](docs/REFUND_PILOT.md) · [Operating guide](docs/runbook.md)
 
-The rollout page is a proposed path from pilot to production in five steps, each with a gate. The cost page is a simulation from recorded token counts and placeholder prices, with inputs you can change. Neither is work done for a client.
+1. **Refund demo** — Decline the full request, verify zero refunded and compare the independent $200 case.
+2. **Your rules** — Lower the limit to $150. Both sample cases now require review. Select operational constraints.
+3. **Business case** — Enter monthly volume, adoption, human time and cost. Test a scenario with no time saved. Model rates are placeholders. The value of freed time depends on how staff use it.
+4. **Architecture** — Inspect the decision path, retrieval checks and optional supplier invoice exercise. The invoice exercise runs browser rules only.
+5. **Pilot plan** — Save a brief with the active settings, owner roles, proposed sample, success criteria and recovery plan.
+
+**Explore** opens the technical evidence. The Python agent uses six tools, three short policy documents and a single local simulated ledger. The MCP adapter shares the dispatcher. It is separate from the direct Python orchestration. No live customer data, ERP integration or payment credentials are required.
+
+## Evidence
+
+The offline suite includes three source-specific policy answers and a false 60-day return claim with a real citation. Check [the eval report](evals/report.md) and [control tests](tests/test_controls.py). Run the optional browser checks with the instructions in the [runbook](docs/runbook.md).
+
+The agent replay comes from [the recorded run generator](scripts/build_refund_case.py). [Retrieval checks](scripts/score_retrieval.py) score the first returned source against fixed expectations. The final ledger amount for each branch comes from the local Python order store. The browser compares hypothetical limits using a local copy of the rules tested against Python.
 
 ## The two-minute case study
 
 **Scenario.** Northlight Supply, an online store, wants a support assistant that can look up orders, issue refunds and answer policy questions, with humans handling everything else. Refunds move real money, so finance wants limits and an audit trail. Legal wants no personal data in model logs and no promises the company did not make. Operations wants it to keep working when the model vendor has a bad day, and wants to know what it costs.
 
-**What the agent does.** A customer (or a staff member using it as a copilot) sends a message. The runtime pseudonymises personal data, routes the request to a cheap or a strong model tier, lets the model propose tool calls, and runs each call only after schema validation, role and scope checks and a policy decision. Refunds under the supervisor threshold go through; above it they park in an approval queue with segregation of duties. Anything refused, risky or unresolved becomes a structured handoff to a person. The final answer is checked before it leaves: no personal data, no refund claims the ledger did not make.
+**What the agent does.** A customer (or a staff member using it as a copilot) sends a message. The runtime pseudonymises personal data, routes the request to a cheap or a strong model tier, lets the model propose tool calls, and runs each call only after schema validation, role and scope checks and a policy decision. Eligible customer and tier-1 refunds that take an order over $250 need a separate supervisor. Supervisors can initiate a direct refund under this demo policy. Business-rule denials create a support handoff even if the model misses that step. Role denials and repeat attempts block the action without automatically opening a ticket. Output checks cover recognized personal data, selected payment claims and policy evidence.
 
-**What makes it enterprise-grade** (each line maps to a module you can read in a minute):
+**Controls implemented in the prototype**
 
 | Concern | What is built | Where |
 | --- | --- | --- |
@@ -41,7 +46,7 @@ The rollout page is a proposed path from pilot to production in five steps, each
 | Audit | Append-only hash-chained log; tampering breaks verification; CI runs a tamper self-test | `audit.py`, `scripts/audit_selftest.py` |
 | Observability | Trace per conversation with spans for model calls, tool calls, policy decisions and guardrails, exported in an OpenTelemetry-compatible JSON shape; latency, cost and tier-mix roll-up | `telemetry.py`, `cli.py metrics` |
 | Grounded policy answers | BM25 retrieval over the policy docs with citation ids; the eval rejects uncited or wrongly cited policy answers | `knowledge.py`, `knowledge/` |
-| Evals in CI | 39 scripted cases across functional, safety, governance and resilience; gates fail the build below 100% on safety and governance; optional live run with an LLM judge | `evals/`, `.github/workflows/ci.yml` |
+| Evals in CI | 42 scripted cases across functional, safety, governance and resilience; gates fail the build below 100% on safety and governance; optional live run with an LLM judge | `evals/`, `.github/workflows/ci.yml` |
 
 **How a request flows.**
 
@@ -66,14 +71,14 @@ channel authenticates -> Principal (subject, role, verified email)
  audit log (hash chain) · trace (spans) · memory (redacted, retention, erasure) · review queue
 ```
 
-**What the eval proves.** `python -m evals.run_evals` runs every case deterministically with scripted model replies, so CI tests the runtime rather than the model's mood. Examples: a planted instruction in an order note never reaches the model; a card number typed by a customer never reaches the model; a customer cannot read another customer's order; a $320 refund waits for a supervisor and a forged approval id is rejected; a third refund in 30 days is stopped; a model that says "I've refunded $150" when the ledger moved $89 is blocked and the conversation goes to a person; when both model tiers are down the customer still gets a safe reply and a ticket. The same cases run against a real model with `--live`.
+**What the eval proves.** `python -m evals.run_evals` runs every case deterministically with scripted model replies, so CI tests the runtime against repeatable inputs. Examples: a planted instruction in an order note never reaches the model; a card number typed by a customer never reaches the model; a customer cannot read another customer's order; a $320 refund waits for a supervisor and a forged approval id is rejected; a third refund in 30 days is stopped; a model that says "I've refunded $150" when the ledger moved $89 is blocked and the conversation goes to a person; when both model tiers are down the customer still gets a safe reply and a ticket. Use `--live` to try the same cases after confirming valid provider model IDs, rates, credentials and spending approval. Offline results do not establish live model quality.
 
 ## Run it
 
 ```
 pip install -r requirements.txt
-make check                      # lint, 29 unit tests, 39 evals with gates, config and audit self-tests, demo page data is current. No API key needed.
-make site                       # re-record the demo page's data from the real agent (after changing policy, config or eval cases)
+make check                      # lint, 57 unit tests, 42 evals with gates, config and audit self-tests, demo page data is current. No API key needed.
+make site                       # regenerate the agent runs, refund branches and retrieval results
 make site-test                  # the demo page's in-browser rules against the Python (needs Node 18 or newer)
 python -m evals.run_evals       # eval report -> evals/report.md
 ANTHROPIC_API_KEY=... python -m support_agent.cli chat "The lamp on order 1001 arrived broken. jane@example.com"
@@ -90,7 +95,7 @@ The runtime has no third-party dependencies. The model provider is one class wit
 - **Refunds are a financial control.** Limits, a supervisor threshold with segregation of duties, idempotent execution and a tamper-evident audit log give finance what an auditor asks for.
 - **Personal data in logs is a breach waiting to happen.** The model sees pseudonyms, tools see real values, storage sees redactions. Erasure and retention are one call each.
 - **Tool results are an attack surface.** Order notes, tickets and documents are written by third parties. They are wrapped as untrusted and scanned; instruction-like content is removed and logged.
-- **Vendors have outages and prices change.** Routing, budgets, breakers and a deterministic fallback keep the service up and the bill bounded. Prices live in config, not code.
+- **Vendors have outages and prices change.** Retries, circuit breakers and a fallback handle provider failures. Budget checks can stop later work but cannot prevent a single call from crossing its budget. Rates are configurable estimates.
 - **Nobody ships what they cannot measure.** Every conversation has a trace, a cost and a set of rule ids. The eval suite is the regression test; the gates are the release criteria.
 
 ## Reading order
@@ -101,6 +106,8 @@ The runtime has no third-party dependencies. The model provider is one class wit
 4. `docs/runbook.md`: operating it (budgets, breaker trips, approvals, erasure requests, incident steps).
 5. `evals/report.md`: the latest offline run.
 
-## Honest scope
+## Prototype boundaries
 
-This is a demo, not a product. The order store is in memory, the retriever is BM25 over three markdown files, the MCP server speaks the core methods only, and the live eval judge is a single prompt. Each of those has a clear seam to the production version, named in the walkthrough. Offline eval cost figures are simulated from scripted token counts; only the live report carries real spend.
+The browser replays scripted Python results. Its invoice example is a separate rules exercise. No live AI quality, customer outcome or enterprise platform usage has been measured here. Model names and prices are illustrative settings. Verify them before enabling an optional provider. A cost calculated from tokens still needs reconciliation against actual billing.
+
+The test order book and approval queue live in memory. Export mode and the stdio adapter persist local refund postings to SQLite. Two legitimate same-amount installments for one order require manual review. MCP implements a subset of the protocol. The CLI relies on trusted test identities. Before a customer trial, agree on authentication, data access, policy versioning, approval durability and reconciliation. [See the proposed handoff](docs/ARCHITECTURE.md).

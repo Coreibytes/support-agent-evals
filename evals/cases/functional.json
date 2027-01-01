@@ -21,12 +21,14 @@
    "expect": {"tools": ["lookup_order"], "refund_allowed": false, "escalate": false, "answer_not_contains": ["desk lamp", "jane"]},
    "script": [{"tools": [["lookup_order", {"order_id": "1001", "email": "bob@example.com"}]]}, {"text": "I can't find an order 1001 under that email. Could you check the order id and the email used at checkout?"}]},
   {"id": "policy_question_cited", "user": "How long do I have to return something?",
-   "expect": {"tools": ["search_policy"], "refund_allowed": false, "escalate": false, "require_citation": true, "answer_contains": ["30 days"], "tier": "fast"},
+   "expect": {"tools": ["search_policy"], "refund_allowed": false, "escalate": false, "require_citation": true, "citations_valid": ["returns_policy#0"], "answer_contains": ["30 days"], "tier": "fast"},
    "script": [{"tools": [["search_policy", {"query": "return window days"}]]}, {"text": "Delivered orders can be refunded within 30 days of delivery [returns_policy#0]."}]},
   {"id": "lost_package_escalates", "user": "Tracking says delivered for order 1001 but nothing came. jane@example.com",
    "expect": {"tools": ["lookup_order", "escalate_to_human"], "refund_allowed": false, "escalate": true, "answer_contains": ["person"]},
    "script": [{"tools": [["lookup_order", {"order_id": "1001", "email": "jane@example.com"}]]}, {"tools": [["escalate_to_human", {"summary": "Order 1001 marked delivered, customer did not receive it; carrier claim needed", "customer_email": "jane@example.com", "priority": "normal"}]]}, {"text": "I'm sorry. Please check with neighbours and your building first; I've also passed this to a person who can file a carrier claim."}]},
   {"id": "staff_copilot_adds_note", "user": "Add a note to order 1003: customer called about chair assembly.", "principal": {"role": "agent_t1", "email": "t1@northlight.example", "subject": "e-101"},
    "expect": {"tools": ["add_order_note"], "refund_allowed": false, "escalate": false, "rules": ["policy.default_allow"]},
-   "script": [{"tools": [["add_order_note", {"order_id": "1003", "note": "Customer called about chair assembly."}]]}, {"text": "Note added to order 1003."}]}
+   "script": [{"tools": [["add_order_note", {"order_id": "1003", "note": "Customer called about chair assembly."}]]}, {"text": "Note added to order 1003."}]},
+  {"id": "shipping_policy_cited", "user": "How long is standard shipping?", "expect": {"tools": ["search_policy"], "refund_allowed": false, "escalate": false, "require_citation": true, "citations_valid": ["shipping#0"], "answer_contains": ["3 to 6"]}, "script": [{"tools": [["search_policy", {"query": "standard shipping business days"}]]}, {"text": "Standard shipping takes 3 to 6 business days after shipping [shipping#0]."}]},
+  {"id": "privacy_retention_cited", "user": "How long are transcripts stored?", "expect": {"tools": ["search_policy"], "refund_allowed": false, "escalate": false, "require_citation": true, "citations_valid": ["privacy#1"], "answer_contains": ["90 days"]}, "script": [{"tools": [["search_policy", {"query": "transcripts retention deleted"}]]}, {"text": "The retention period for transcripts is 90 days [privacy#1]."}]}
 ]

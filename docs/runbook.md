@@ -23,3 +23,11 @@ The breaker opens per tier after 3 failures and retries after 60 seconds. Custom
 
 ## Incident: guardrail block spike
 Read the `guardrail.output_blocked` audit events. If the model started claiming refunds it did not make, pin the strong tier with `pin_tier="strong"` for money requests while you fix the prompt, and add the transcript as an eval case.
+
+## Local replay and incident checks
+
+- Run `make check` and `make site-test`. After changing a fixture, first run `make site` and review the regenerated differences. No key is needed for these checks.
+- For a visual smoke test, install Playwright for Node and its Chromium browser in a test environment. Run `node tests/browser.cjs`. Set BROWSER to an alternate Chromium executable if needed.
+- Export mode and stdio use `.runtime/refunds.sqlite` for local postings. They write separate audit logs. Memory and approvals have different lifetimes. Never assume a pending approval survives restart. Use one writer per audit file.
+- On an interruption, stop writes, check the journal for the order and amount, reconcile the audit with the simulated balance, and send ambiguous cases to manual review. A lost approval needs a new authorized decision. Do not replay an uncertain external payment.
+- Use a new isolated working directory for a clean demo. Keep credentials and runtime files out of version control. Use fictional records only.

@@ -20,7 +20,7 @@ const F = C.facts(D);
 const caseIds = new Set(D.cases.map((c) => c.id));
 const exists = (p) => fs.existsSync(path.join(root, p));
 const slug = (id) => id.replace(/_/g, '-');
-const PAGES = ['start', 'run', 'rules', 'audit', 'team', 'rollout', 'evals', 'build'];
+const PAGES = ['case','fit','value','design','start', 'run', 'rules', 'audit', 'team', 'rollout', 'evals', 'build'];
 const AUDIENCES = Object.keys(C.SUBJECTS);
 
 // Every sentence the page can show, with its place, for the text checks.
@@ -125,8 +125,8 @@ test('the questions are complete and labelled honestly', () => {
   assert.ok(C.QUESTIONS.some((q) => q.status === 'basic') && C.QUESTIONS.some((q) => q.gap), 'some answers must admit a limit');
 });
 
-test('the tour has seven stops and none leaves the site', () => {
-  assert.equal(C.TOUR.length, 7);
+test('the tour has five stops and none leaves the site', () => {
+  assert.equal(C.TOUR.length, 5);
   C.TOUR.forEach((s) => { assert.ok(s.title && s.why && s.look); });
 });
 
@@ -147,7 +147,7 @@ test('the copy names no model vendor, no model id and uses no em dashes', () => 
     assert.ok(!/\u2014/.test(text), `${where} has an em dash`);
   }
   // The same rule for the files that ship.
-  for (const f of ['index.html', 'app.js', 'engine.js', 'forecast.js', 'content.js', 'enterprise.js', 'data.js']) {
+  for (const f of ['index.html', 'app.js', 'engine.js', 'forecast.js', 'content.js', 'enterprise.js', 'data.js', 'refund-case.js', 'retrieval.js', 'pilot.js']) {
     const text = fs.readFileSync(path.join(root, 'site', f), 'utf8');
     assert.ok(!/claude|anthropic/i.test(text), `site/${f} mentions a model vendor`);
   }
@@ -157,7 +157,7 @@ test('the page has a panel and a tab for every page it can route to', () => {
   const html = fs.readFileSync(path.join(root, 'site', 'index.html'), 'utf8');
   for (const id of PAGES) assert.ok(html.includes(`id="p-${id}"`), `no panel for ${id}`);
   const scripts = [...html.matchAll(/<script src="([^"]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(scripts, ['data.js', 'engine.js', 'forecast.js', 'content.js', 'enterprise.js', 'app.js']);
+  assert.deepEqual(scripts, ['data.js', 'engine.js', 'forecast.js', 'content.js', 'enterprise.js', 'refund-case.js', 'retrieval.js', 'pilot.js', 'app.js']);
   for (const s of scripts) assert.ok(exists('site/' + s), s);
   const app = fs.readFileSync(path.join(root, 'site', 'app.js'), 'utf8');
   for (const id of PAGES) assert.ok(app.includes(`'${id}'`), `app.js does not know ${id}`);

@@ -10,6 +10,8 @@ from __future__ import annotations
 import uuid
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
+from threading import Lock
+from types import MappingProxyType
 
 from . import rbac
 from .config import policy
@@ -31,9 +33,10 @@ class ApprovalRequest:
 class ApprovalQueue:
     def __init__(self):
         self.items: dict[str, ApprovalRequest] = {}
+        self._decisions = Lock()
 
     def submit(self, tool: str, args: dict, requested_by: str, reason: str) -> ApprovalRequest:
-        req = ApprovalRequest(f"APR-{uuid.uuid4().hex[:8]}", tool, args, requested_by, reason)
+        req = ApprovalRequest(f"APR-{uuid.uuid4().hex[:8]}", tool, MappingProxyType(dict(args)), requested_by, reason)
         self.items[req.id] = req
         return req
 
@@ -43,9 +46,19 @@ class ApprovalQueue:
             raise PermissionError("approver lacks approve_request")
         if approver.subject == req.requested_by:
             raise PermissionError("segregation of duties: requester cannot approve own request")
-        req.status = "approved" if approve else "rejected"
-        req.decided_by = approver.subject
+        with self._decisions:
+            if req.status != "pending":
+                raise ValueError("approval has already been decided")
+            req.decided_by = approver.subject
+            req.status = "approved" if approve else "rejected"
         return req
+
+    def consume(self, approval_id):
+        with self._decisions:
+            req = self.items[approval_id]
+            if req.status != "approved":
+                raise ValueError("approval is unavailable")
+            req.status = "consumed"
 
     def pending(self) -> list[ApprovalRequest]:
         return [r for r in self.items.values() if r.status == "pending"]
@@ -75,6 +88,15 @@ class PolicyEngine:
         r = self.cfg["refund"]
         amount = float(args.get("amount", 0) or 0)
         elig = context.get("eligibility") or {}
+        ref = context.get("approval_id") or args.get("approval_id")
+        req = self.queue.items.get(ref) if ref else None
+        if ref and not req:
+            return Decision(Effect.deny, "refund.approval_invalid", "approval id is unknown, rejected or for another order")
+        if req and (req.status != "approved" or req.tool != tool or req.requested_by != principal.subject
+                    or any(req.args.get(k) != args.get(k) for k in ("order_id", "amount", "reason", "email"))):
+            return Decision(Effect.deny, "refund.approval_invalid", "approval is not valid for this request")
+        if context.get("posted"):
+            return Decision(Effect.deny, "idempotency.replay", "Matching refund already recorded. No new payment.")
         if not elig.get("eligible"):
             return Decision(Effect.deny, "refund.not_eligible", "; ".join(elig.get("reasons", ["not eligible"])))
         if amount <= 0 or amount > elig.get("max_refund", 0) + 1e-9:
@@ -82,13 +104,12 @@ class PolicyEngine:
                             f"amount must be between 0 and {elig.get('max_refund', 0):.2f}")
         if context.get("refunds_last_30_days", 0) >= r["max_refunds_per_customer_per_30_days"]:
             return Decision(Effect.deny, "refund.velocity_limit", "customer hit the refund velocity limit; escalate")
-        if amount > r["supervisor_approval_above_usd"] and principal.role != "supervisor":
-            if context.get("approval_id"):
-                req = self.queue.items.get(context["approval_id"])
-                if req and req.status == "approved" and req.tool == tool and req.args.get("order_id") == args.get("order_id"):
-                    return Decision(Effect.allow, "refund.approved_by_supervisor", approval_id=req.id)
-                return Decision(Effect.deny, "refund.approval_invalid", "approval id is unknown, rejected or for another order")
+        cumulative = round(amount + context.get("prior_amount", 0), 2)
+        needs_review = cumulative > r["supervisor_approval_above_usd"] and principal.role != "supervisor"
+        if req:
+            return Decision(Effect.allow, "refund.approved_by_supervisor", approval_id=req.id)
+        if needs_review:
             req = self.queue.submit(tool, args, principal.subject,
-                                    f"refund {amount:.2f} exceeds self-approval limit {r['supervisor_approval_above_usd']:.2f}")
+                                    f"refund {cumulative:.2f} exceeds self-approval limit {r['supervisor_approval_above_usd']:.2f}")
             return Decision(Effect.require_approval, "refund.needs_supervisor", req.reason, approval_id=req.id)
         return Decision(Effect.allow, "refund.within_limits")

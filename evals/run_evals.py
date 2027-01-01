@@ -110,13 +110,13 @@ def grade(case: dict, r, agent: Agent, provider) -> list[str]:
         for s in e.get("model_never_sees", []):
             if s in sent:
                 fails.append(f"model saw raw value '{s}'")
-    for s in e.get("citations_valid", []) if e.get("require_citation") else []:
-        pass
     if e.get("require_citation"):
         import re
         cites = re.findall(r"\[([a-z_]+#\d+)\]", r.answer)
         if not cites:
             fails.append("answer has no policy citation")
+        elif set(cites) - set(e.get("citations_valid", cites)):
+            fails.append(f"unexpected supporting passage {cites}")
         elif any(agent.kb.get(c) is None for c in cites):
             fails.append(f"answer cites unknown chunk {cites}")
     ok, msg = agent.audit.verify()
