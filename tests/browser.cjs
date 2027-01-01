@@ -27,7 +27,12 @@ const uri=target.startsWith('https://')?target:pathToFileURL(path.resolve(target
         assert.doesNotMatch(message,/\[[\w-]+#\d+\]|ledger|funds have moved/i);
         await get('.replylink').click();
         await get('dialog[open]').waitFor();
-        assert.equal(await body('#evidence .customer-copy'),message);
+        const evidence=await get('#evidence').textContent();
+        assert.equal(await get('#evidence .customer-copy').count(),0);
+        assert.ok(!evidence.includes(message));
+        assert.doesNotMatch(evidence,/Reply to (Sam|the customer)|No funds have moved/i);
+        assert.match(evidence,/Tool calls in order/);
+        assert.match(evidence,/Audit events/);
         await get('#evidence summary').first().click();
         assert.match(await body('#evidence details[open]'),/Damaged or wrong items/);
         await page.keyboard.press('Escape');

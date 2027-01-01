@@ -75,7 +75,6 @@ window.Pilot = {
     }
     function inspectRun(branch) {
       inspect('Recorded execution',tag('Order #'+order.id+'  /  '+branch.status),
-        h('h3',null,'Reply to Sam'),txt(customerText(branch.answer),'quote customer-copy'),
         block('stats',stat('Model calls',branch.modelCalls),stat('Est. model cost',usd(branch.estimatedCostUsd)),stat('Audit chain',branch.auditVerified?'Verified':'Check failed')),
         txt('Python ran the tools and policy checks. The model responses were scripted. The estimate uses sample token prices.'),
         h('h3',null,'Tool calls in order'),
