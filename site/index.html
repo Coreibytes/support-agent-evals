@@ -3,10 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f5f7fa">
+<link rel="icon" href="favicon-32.png" type="image/png" sizes="32x32">
+<link rel="icon" href="favicon.svg" type="image/svg+xml" sizes="any">
+<link rel="apple-touch-icon" href="apple-touch-icon.png" sizes="180x180">
 <title>Northlight · Support agent demo</title>
 <meta name="description" content="A portfolio demo of an AI support agent that handles refunds inside limits a business sets. Replay 42 recorded conversations, try the rules, tamper with an audit log, read the questions a team will ask and test a cost forecast. The store is made up and the model replies are scripted.">
 <style>
-:root{--navy:#14284b;--ink:#1d2433;--mut:#5b6577;--line:#e3e7ee;--bg:#f6f8fb;--ok:#156846;--okbg:#e3f4ec;--bad:#b5332a;--badbg:#fbe8e6;--warn:#805600;--warnbg:#fff3d6;--acc:#2f5bd2;--accbg:#eaf0fd}
 *{box-sizing:border-box}
 body{margin:0;font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg)}
 a{color:var(--navy)}
@@ -50,7 +53,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-vis
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
 code,.mono{font:12.5px ui-monospace,Menlo,Consolas,monospace}
 code{background:#eef1f6;border-radius:4px;padding:0 4px}
-pre{background:#0f1a30;color:#dfe7f7;border-radius:8px;padding:10px 12px;overflow:auto;font-size:12.5px;margin:6px 0;white-space:pre-wrap;word-break:break-word}
+pre{background:var(--navy);color:#eaf0f7;border-radius:8px;padding:10px 12px;overflow:auto;font-size:12.5px;margin:6px 0;white-space:pre-wrap;word-break:break-word}
 table{border-collapse:collapse;width:100%;font-size:13.5px}
 th,td{padding:7px 9px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
 th{background:var(--bg);color:var(--navy);white-space:nowrap}
@@ -103,8 +106,8 @@ textarea{min-height:84px;resize:vertical}
 .step{border:1px solid var(--line);border-left:5px solid var(--c,#8a94a8);border-radius:10px;background:#fff;padding:10px 14px 12px;margin:0 0 10px}
 .step>h3{margin:0 0 6px;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
 .step>h3 .no{flex:none;display:inline-block;min-width:22px;height:22px;line-height:22px;text-align:center;border-radius:99px;background:var(--c,#8a94a8);color:#fff;font-size:12px}
-.step.k-input{--c:#2f5bd2}.step.k-route{--c:#7b8599}.step.k-model{--c:#7a5cc2}.step.k-tool{--c:#14284b}.step.k-guard{--c:#b7791f}.step.k-handoff{--c:#c23b32}.step.k-answer{--c:#156846}
-.bubble{background:#eef2fd;border:1px solid #d6def5;border-radius:12px 12px 12px 4px;padding:8px 12px;margin:4px 0 8px;overflow-wrap:anywhere}
+.step.k-input{--c:var(--acc)}.step.k-route{--c:var(--mut)}.step.k-model{--c:#576484}.step.k-tool{--c:var(--navy)}.step.k-guard{--c:var(--warn)}.step.k-handoff{--c:var(--bad)}.step.k-answer{--c:var(--ok)}
+.bubble{background:var(--accbg);border:1px solid var(--blue-line);border-radius:12px 12px 12px 4px;padding:8px 12px;margin:4px 0 8px;overflow-wrap:anywhere}
 .bubble.bot{background:#fff;border-color:var(--line);border-left:4px solid var(--ok);border-radius:4px 12px 12px 12px}
 .bubble.mono{font:12.5px ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap}
 .tok{background:var(--warnbg);color:var(--warn);border-radius:4px;padding:0 3px;font:12.5px ui-monospace,Menlo,Consolas,monospace}
@@ -164,7 +167,7 @@ section[id],article[id]{scroll-margin-top:calc(var(--stick,49px) + 8px)}
 @media(max-width:900px){.nav .grp{display:none}}
 .hdr-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}
 .hdr-row .pill{margin:0}
-.tourbar{background:var(--accbg);border-bottom:1px solid #c5d3f3}
+.tourbar{background:var(--accbg);border-bottom:1px solid var(--blue-line)}
 .tourbar .wrap{display:flex;gap:6px 14px;align-items:center;justify-content:space-between;padding-top:6px;padding-bottom:6px;font-size:14px}
 .tourbar .ttxt{flex:1 1 0;min-width:0;display:flex;flex-wrap:wrap;gap:0 12px;align-items:baseline}
 .tourbar .tbtns{flex:none;display:flex;gap:8px}
@@ -198,7 +201,7 @@ section[id],article[id]{scroll-margin-top:calc(var(--stick,49px) + 8px)}
 @media(max-width:820px){.dgm{grid-template-columns:1fr}.dgm .arrow{transform:rotate(90deg);justify-self:center}}
 .dg{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:14px}
 .dg b{display:block;color:var(--navy);margin-bottom:2px}
-.dg.core{background:var(--accbg);border-color:#c5d3f3}
+.dg.core{background:var(--accbg);border-color:var(--blue-line)}
 .dgm .arrow{align-self:center;font-size:22px;color:var(--mut)}
 .phases{list-style:none;margin:0;padding:0;display:grid;gap:12px}
 .phase{background:#fff;border:1px solid var(--line);border-left:5px solid var(--navy);border-radius:10px;padding:12px 14px}
@@ -226,13 +229,13 @@ footer{padding:18px 0 40px;color:var(--mut);font-size:13px}
   .tile b{font-size:20px}
 }
 </style>
-<link rel="stylesheet" href="pilot.css">
+<link rel="stylesheet" href="pilot.css?v=2">
 </head>
 <body>
 <header class="brandbar">
  <div class="wrap">
   <a class="mark" href="#case" aria-label="Northlight support agent demo">
-   <svg width="34" height="34" viewBox="0 0 40 40" aria-hidden="true"><path d="M1 31V16L10 7V22Z" fill="#0c665a"/><path d="M11 22V8l18 12v14z" fill="#14aa8c"/><path d="M30 34V17l9-9v17z" fill="#0c665a"/><path d="M15 5l11 7v6L15 11Z" fill="#7edac2"/></svg>
+   <img src="favicon.svg" alt="" width="32" height="32">
    <span>Northlight</span><span class="descriptor">Support agent</span>
   </a>
   <div class="brand-actions"><span class="by">A prototype by <strong>Habib Ferdous</strong></span>
