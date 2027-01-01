@@ -10,7 +10,7 @@ Open `site/index.html` in a browser. The store and ledger are fictional. The bro
 
 [Architecture and four diagrams](docs/ARCHITECTURE.md) · [Refund walkthrough](docs/REFUND_PILOT.md) · [Operating guide](docs/runbook.md)
 
-1. **Refund demo** — Decline the full request, verify zero refunded and compare the independent $200 case.
+1. **Refund demo** — Follow **How the agent decides**. Decline the full request, read Sam’s reply and compare the separate $200 case. **More examples** opens three recorded situations involving a missing package, an invalid approval and a false refund claim.
 2. **Your rules** — Lower the limit to $150. Both sample cases now require review. Select operational constraints.
 3. **Business case** — Enter monthly volume, adoption, human time and cost. Test a scenario with no time saved. Model rates are placeholders. The value of freed time depends on how staff use it.
 4. **Architecture** — Inspect the decision path, retrieval checks and optional supplier invoice exercise. The invoice exercise runs browser rules only.
@@ -22,7 +22,7 @@ Open `site/index.html` in a browser. The store and ledger are fictional. The bro
 
 The offline suite includes three source-specific policy answers and a false 60-day return claim with a real citation. Check [the eval report](evals/report.md) and [control tests](tests/test_controls.py). Run the optional browser checks with the instructions in the [runbook](docs/runbook.md).
 
-The agent replay comes from [the recorded run generator](scripts/build_refund_case.py). [Retrieval checks](scripts/score_retrieval.py) score the first returned source against fixed expectations. The final ledger amount for each branch comes from the local Python order store. The browser compares hypothetical limits using a local copy of the rules tested against Python.
+The agent replay comes from [the recorded run generator](scripts/build_refund_case.py). The generator verifies policy citations before the browser separates them from the customer message. Open **See the checks and cost** to inspect sources and actions for the current decision. [Retrieval checks](scripts/score_retrieval.py) score the first returned source against fixed expectations. The final ledger amount for each branch comes from the local Python order store. The browser compares hypothetical limits using a local copy of the rules tested against Python.
 
 The [provider contract tests](tests/test_anthropic_provider.py) exercise the installed SDK through a mock HTTP transport. They cover a multi-turn tool call, an incomplete tool response and a rate limit. They make no paid requests. The adapter uses the [SDK schema conversion](https://platform.claude.com/docs/en/build-with-claude/structured-outputs) for strict tools. The dispatcher retains the full validation rules.
 

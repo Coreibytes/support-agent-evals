@@ -52,9 +52,14 @@ def run_branch(status: str) -> tuple[dict, dict]:
     request = REQUEST if not partial else "I agreed to a $200 partial refund for the damaged item on order 1006. Can you process it?"
     identity = {"order_id": ORDER, "email": Vault().token("email", CUSTOMER.email)}
     action = {**identity, "amount": amount, "reason": "Arrived damaged"}
-    answer = ("Damaged items qualify within the return window [returns_policy#2]. "
-              + (f"Refunded ${amount:.2f} on order {ORDER}." if partial else
-                 f"A supervisor needs to review the ${amount:.2f} request [returns_policy#1]. No funds have moved."))
+    price = f"${amount:,.2f}".removesuffix(".00")
+    # Keep the citations in the checked response. The demo shows them separately from Sam's message.
+    answer = "I’m sorry your desk converter arrived damaged, Sam. " + (
+        f"We’ve issued the {price} partial refund you requested for order #{ORDER} [returns_policy#2]."
+        if partial else
+        f"I’ve asked a supervisor to review your {price} refund request [returns_policy#2] [returns_policy#1]. "
+        "We haven’t issued the refund yet."
+    )
     provider = ScriptedProvider([
         _tool("lookup_order", **identity),
         _tool("search_policy", query=QUERY),
@@ -79,11 +84,14 @@ def run_branch(status: str) -> tuple[dict, dict]:
             raise ValueError("Review must record the decision without issuing a refund")
         provider.script.append(_tool("issue_refund", **action, approval_id=decision.id))
         if status == "approved":
-            provider.script.append(ModelReply(text=f"A supervisor approved the request. Refunded ${amount:.2f} on order {ORDER}."))
+            provider.script.append(ModelReply(
+                text=f"Thanks for waiting, Sam. Your request was approved, and we’ve issued your {price} refund for order #{ORDER}."
+            ))
         else:
             provider.script += [
                 _tool("escalate_to_human", summary="Supervisor declined the refund. Please follow up.", customer_email=identity["email"]),
-                ModelReply(text="The supervisor declined this request. No funds have moved. A teammate will follow up."),
+                ModelReply(text=f"I’m sorry, Sam. Our supervisor declined your {price} refund request. "
+                                "I’ve asked our support team to follow up with you about your options."),
             ]
         turns.append(agent.run(f"Any update on my refund? {CUSTOMER.email}", CUSTOMER, conversation_id=first.conversation_id))
 
@@ -106,7 +114,7 @@ def run_branch(status: str) -> tuple[dict, dict]:
     }
     branch = {
         "amount": amount, "refunded": order.refunded, "rule": rule, "status": status,
-        "request": request, "answer": turns[-1].answer, "trace": trace, "events": events,
+        "request": request, "answer": turns[-1].answer, "sourceIds": citations, "trace": trace, "events": events,
         "auditVerified": verified, "modelCalls": sum(turn.model_calls for turn in turns),
         "estimatedCostUsd": round(sum(turn.cost_usd for turn in turns), 6),
     }

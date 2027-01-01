@@ -156,7 +156,7 @@ test('the copy names no model vendor, no model id and uses no em dashes', () => 
 test('the page has a panel and a tab for every page it can route to', () => {
   const html = fs.readFileSync(path.join(root, 'site', 'index.html'), 'utf8');
   for (const id of PAGES) assert.ok(html.includes(`id="p-${id}"`), `no panel for ${id}`);
-  const scripts = [...html.matchAll(/<script src="([^"]+)"/g)].map((m) => m[1]);
+  const scripts = [...html.matchAll(/<script src="([^"]+)"/g)].map((m) => m[1].split('?')[0]);
   assert.deepEqual(scripts, ['data.js', 'engine.js', 'forecast.js', 'content.js', 'enterprise.js', 'refund-case.js', 'retrieval.js', 'pilot.js', 'app.js']);
   for (const s of scripts) assert.ok(exists('site/' + s), s);
   const app = fs.readFileSync(path.join(root, 'site', 'app.js'), 'utf8');

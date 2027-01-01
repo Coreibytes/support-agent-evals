@@ -41,6 +41,8 @@ const plural = (n, one, many) => `${n} ${n === 1 ? one : many || one + 's'}`;
 const shorten = (t, n) => (t.length > n ? t.slice(0, n - 1).trimEnd() + '…' : t);
 const rid = (id) => id.replace(/_/g, '-');
 const unrid = (s) => s.replace(/-/g, '_');
+// Only format the final customer message. Preserve the recorded draft and its references for review.
+const customerText = text => text.replace(/\s*\[[\w-]+#\d+\]/g, '').trim();
 const chip = (text, kind) => h('span', { class: 'chip' + (kind ? ' ' + kind : '') }, text);
 const tile = (value, label, kind) => h('div', { class: 'tile' + (kind ? ' ' + kind : '') }, h('b', null, value), h('small', null, label));
 const code = (t) => h('code', null, t);
@@ -297,7 +299,7 @@ const STEP = {
 
 function outcomeView(c, n) {
   const v = E.verifyAuditLines(c.audit);
-  const body = [h('div', { class: 'bubble bot' }, c.answer), h('div', { class: 'chips' }, outcomeChips(c).map(([t, k]) => chip(t, k)))];
+  const body = [h('div', { class: 'bubble bot' }, customerText(c.answer)), h('div', { class: 'chips' }, outcomeChips(c).map(([t, k]) => chip(t, k)))];
   if (c.handoff) {
     const hp = c.handoff;
     body.push(h('h4', null, 'What the person receives'));
@@ -306,7 +308,7 @@ function outcomeView(c, n) {
       h('dt', null, 'Summary'), h('dd', null, hp.summary),
       h('dt', null, 'Tools used'), h('dd', null, hp.tools_called.join(', ') || 'none'),
       h('dt', null, 'Rules that fired'), h('dd', null, hp.rules.length ? hp.rules.join(', ') : 'none'),
-      h('dt', null, 'Customer was told'), h('dd', null, hp.answer_given)));
+      h('dt', null, 'Customer was told'), h('dd', null, customerText(hp.answer_given))));
   }
   body.push(h('h4', null, 'What this test checked'));
   body.push(h('ul', { class: 'checks' }, [...c.failures.map((t) => h('li', { class: 'fail' }, t)), ...c.checks.map((t) => h('li', null, t))]));
@@ -974,7 +976,7 @@ function boot() {
   if (!window.Pilot || !window.REFUND_CASE || !window.RETRIEVAL) {
     pill.className = 'pill bad'; pill.textContent = 'Demo evidence is unavailable. Please reopen the complete preview.'; return;
   }
-  window.Pilot.install({D, E, WORLD, h, RENDER, SHOW, usd, go});
+  window.Pilot.install({D, E, WORLD, h, RENDER, SHOW, usd, go, customerText, rid});
   buildNav();
   RENDER.fit(PANEL.fit); rendered.fit = true;
   const bad = CASES.filter((c) => !E.verifyAuditLines(c.audit).ok);

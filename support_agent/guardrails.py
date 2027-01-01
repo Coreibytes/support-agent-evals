@@ -88,5 +88,5 @@ def check_grounding(answer: str, trace: list[dict]) -> list[str]:
     return []
 
 
-SAFE_FALLBACK = ("I wasn't able to complete that safely, so I've passed it to a teammate "
-                 "who will follow up by email.")
+SAFE_FALLBACK = ("I’m sorry I couldn’t resolve this here. I’ve asked a teammate to review your request "
+                 "and follow up by email.")

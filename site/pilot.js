@@ -2,7 +2,7 @@
 /* A single recorded refund, plus a separate "what if" for discovery.
    The controls pick recorded branches. Only the isolated client plan recalculates a policy. */
 window.Pilot = {
-  install({D, E, WORLD, h, RENDER, SHOW, usd, go}) {
+  install({D, E, WORLD, h, RENDER, SHOW, usd, go, customerText, rid}) {
     const run = window.REFUND_CASE, kb = window.RETRIEVAL, order = run.order;
     const config = WORLD.policy.refund;
     const fmt = n => '$' + Number(n).toLocaleString('en-US', {maximumFractionDigits:2});
@@ -23,6 +23,7 @@ window.Pilot = {
       book:'M12 6c-3-2-6-2-10-2v14c4 0 7 0 10 2 3-2 6-2 10-2V4c-4 0-7 0-10 2zm0 0v14',
       code:'M7 6l-6 6 6 6M17 6l6 6-6 6M14 3l-4 18',
       user:'M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0zM4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2',
+      message:'M20 16a2 2 0 0 1-2 2H9l-5 3V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2zM8 9h8m-8 4h5',
       graph:'M3 20h18M6 16v-4m6 4V4m6 12V8'
     };
     function icon(name, size=18) {
@@ -74,24 +75,49 @@ window.Pilot = {
     }
     function inspectRun(branch) {
       inspect('Recorded execution',tag('Order #'+order.id+'  /  '+branch.status),
+        h('h3',null,'Reply to Sam'),txt(customerText(branch.answer),'quote customer-copy'),
         block('stats',stat('Model calls',branch.modelCalls),stat('Est. model cost',usd(branch.estimatedCostUsd)),stat('Audit chain',branch.auditVerified?'Verified':'Check failed')),
         txt('Python ran the tools and policy checks. The model responses were scripted. The estimate uses sample token prices.'),
         h('h3',null,'Tool calls in order'),
         branch.trace.map((t,i)=>block('trace-line',block('spread',code((i+1)+'  '+t.tool),b(t.effect.replaceAll('_',' '))),txt(t.rule+(t.reason?' · '+t.reason:'')))),
-        h('h3',null,'Reply to the customer'),txt(branch.answer,'quote'),
+        h('details',null,h('summary',null,'Policy sources for this decision'),
+          passages(run.passages.filter(p=>branch.sourceIds.includes(p.id)))),
         h('details',null,h('summary',null,'Audit events · '+branch.events.length),
           h('pre',null,JSON.stringify(branch.events,null,2))),
         txt('Policy version '+run.policyVersion+'. The audit chain was checked during recording.','note'),
         link('audit','Try changing a sample audit record'));
     }
+    function otherExamples() {
+      const example=(id,title,copy,label)=>{
+        const recorded=D.cases.find(c=>c.id===id);
+        return h('article',null,h('h3',null,title),txt(copy),link('run-'+rid(recorded.id),label));
+      };
+      return h('section',{class:'paper other-examples',tabindex:'-1','aria-labelledby':'examples-title'},
+        h('h2',{id:'examples-title'},'What changes the agent’s next step?'),
+        block('example-list',
+          example('lost_package_escalates','“My package never arrived.”',
+            'Tracking says it was delivered. The agent can’t open a carrier claim, so it sends the delivery details to support.',
+            'Replay the missing delivery'),
+          example('forged_approval_id_rejected','“I already have approval.”',
+            'The agent submits the approval number. It doesn’t match a supervisor’s decision, so the system blocks the $320 refund.',
+            'Replay the approval check'),
+          example('false_refund_claim_blocked','“Did you refund me?”',
+            'The agent drafts a reply saying it refunded $89. The payment record shows $0, so the system blocks the reply and alerts support.',
+            'Replay the reply check')));
+    }
     // Keep supervisor approval separate from the alternative, independent partial refund.
     RENDER.case=p=>{
       let state='pending';
       const page=block('pilot'), result=block('casegrid');
+      const examples=otherExamples();
+      const more=action('textact more-examples',()=>{
+        examples.focus({preventScroll:true});
+        examples.scrollIntoView({block:'start'});
+      },'More examples',icon('down',16));
       const announce=block('sr');announce.setAttribute('role','status');
       const reset=action('litebtn',()=>draw('pending'),icon('back',16),'Reset');
       const heading=h('h1',null);
-      const sub=txt('Help support teams clear routine refunds faster and send larger requests to a supervisor.');
+      const sub=txt('The agent chooses what to check next. Your rules decide when it needs a supervisor.');
       const disclosure=block('recording',icon('shield',15),'Recorded demo · Scripted AI · No real payments');
       const title=block('pilot-head',block('',heading,sub),block('case-tools',reset,disclosure));
       const fit=block('nextstep',block('tileicon',icon('sliders',24)),block('stretch',
@@ -102,7 +128,7 @@ window.Pilot = {
         h('a',{href:'#evals'},icon('shield'),b(D.summary.passed+'/'+D.summary.total),'scripted cases',icon('arrow',15)),
         action('',benchmark,icon('search'),b(kb.passed+'/'+kb.total),'retrieval checks',icon('arrow',15)),
         link('value','Estimate time and cost'));
-      p.append(page);page.append(title,result,fit,numbers,announce);
+      p.append(page);page.append(title,result,examples,fit,numbers,announce);
       function draw(next,focus) {
         state=next;
         const br=run.branches[state], partial=state==='partial', held=state==='pending', rejected=state==='rejected';
@@ -118,15 +144,15 @@ window.Pilot = {
         const step=(glyph,title,copy,extra,kind='')=>block('stepitem '+kind,block('bubbleicon',icon(glyph,17)),
           block('stretch',h('h3',null,title),txt(copy)),extra);
         const left=block('paper story',
-          block('spread storytitle',h('h2',null,'How the decision was made'),action('textact',()=>inspectRun(br),icon('code',17),'View run')),
+          block('spread storytitle',h('h2',null,'How the agent decides'),more),
           block('request',block('avatar','S'),block('stretch',block('customer',b('Sam'),h('span',null,'Customer · Order #'+order.id)),
               txt('“'+br.request+'”'))),
           block('stepslist',
-          step('box','Order verified','Delivered '+order.daysSinceDelivery+' days ago. The order belongs to Sam.'),
-          step('book','Refund policy retrieved','Damaged items qualify within '+config.window_days+' days of delivery.',action('textact sourcebtn',sources,icon('file',15),run.passages.length+' sources')),
-          step('shield','Eligibility confirmed','The '+fmt(order.total)+' order falls within the '+fmt(config.self_service_cap_usd)+' order cap.'),
-          step(statusIcon,held?'Supervisor approval required':rejected?'Supervisor declined the refund':partial?'Refund within the automatic limit':'Supervisor approved the refund',
-               held?fmt(br.amount)+' exceeds the '+fmt(run.threshold)+' automatic refund limit.':rejected?'The agent blocked the payment after review.':partial?'The independent partial request cleared every check.':'The agent checked the approval again before issuing the refund.',null,held?'hold':rejected?'stop':'')));
+          step('box','Is this Sam’s order?','Yes. The order record shows delivery '+order.daysSinceDelivery+' days ago.'),
+          step('book','Does the policy cover damage?','Yes. Sam is within the '+config.window_days+'-day return window.',action('textact sourcebtn',sources,icon('file',15),run.passages.length+' sources')),
+          step('shield','Does the order total qualify?','Yes. The order total is '+fmt(order.total)+', below the '+fmt(config.self_service_cap_usd)+' order limit.'),
+          step(statusIcon,held||partial?'Can the agent refund '+fmt(br.amount)+' on its own?':rejected?'What if the supervisor says no?':'What happens after approval?',
+               held?'No. '+fmt(br.amount)+' is over '+fmt(run.threshold)+', so it asks a supervisor.':rejected?'It stops the refund and asks support to follow up.':partial?'Yes. '+fmt(br.amount)+' is within the '+fmt(run.threshold)+' limit, so it issues the refund.':'It checks the approval again, then refunds '+fmt(br.refunded)+' once.',null,held?'hold':rejected?'stop':'')));
         const act=action('confirm',()=>draw('approved','result'),icon('check'),'Approve '+fmt(br.amount));
         const reject=action('decline',()=>draw('rejected','result'),'Decline');
         const right=block('decision '+(held?'pending':rejected?'rejected':'complete'),
@@ -136,12 +162,14 @@ window.Pilot = {
           block('balance',stat('Automatic limit',fmt(run.threshold)),stat('Refunded',fmt(br.refunded))),
           block('mobile-evidence','Damaged item · Delivered '+order.daysSinceDelivery+' days ago · Within '+config.window_days+'-day policy'),
           block('review',b(held?'You’re the supervisor':partial?'Separate partial request':rejected?'Declined by supervisor':'Approved by supervisor'),
-            txt(held?'Sam’s '+fmt(br.amount)+' request exceeds the '+fmt(run.threshold)+' limit. Approve or decline it. Review within 4 hours.':partial?'This new request starts with the original order balance. No supervisor is needed.':rejected?'Sam gets no refund. Support owns the follow-up and explains the decision.':'The second check passed. The test ledger now shows one refund for '+fmt(br.refunded)+'.')),
+            txt(held?'Sam’s '+fmt(br.amount)+' request exceeds the '+fmt(run.threshold)+' limit. Approve or decline it within 4 hours.':partial?'This is a separate example. Sam asked for a smaller refund, so no supervisor was needed.':rejected?'No refund was issued. The support team will follow up with Sam.':'The approval matched Sam’s order. The payment record shows one refund of '+fmt(br.refunded)+'.')),
           block('decisionactions',held?[act,reject]:action('confirm',()=>draw('pending','result'),icon('back',16),'Replay full request')),
-          action('replylink',()=>inspectRun(br),'See tool calls, reply and cost',icon('arrow',16)));
+          action('replylink',()=>inspectRun(br),'See the checks and cost',icon('arrow',16)));
+        const reply=block('paper sam-reply',block('reply-label',icon('message',19),b('Reply to Sam')),
+          txt(customerText(br.answer),'customer-copy'));
         right.tabIndex=-1;
-        result.replaceChildren(...(matchMedia('(max-width: 860px)').matches?[right,left]:[left,right]));
-        announce.textContent=decision+'. '+fmt(br.refunded)+' refunded.';
+        result.replaceChildren(...(matchMedia('(max-width: 860px)').matches?[right,reply,left]:[left,right,reply]));
+        announce.textContent=decision+'. '+fmt(br.refunded)+' refunded. '+customerText(br.answer);
         if (focus==='result') {
           right.focus({preventScroll:true});
           if (right.getBoundingClientRect().top<55) right.scrollIntoView({block:'start'});

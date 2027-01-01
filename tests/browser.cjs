@@ -21,15 +21,42 @@ const uri=target.startsWith('https://')?target:pathToFileURL(path.resolve(target
         assert.ok(overflow<=1,id+' overflows '+width+'px by '+overflow);
       };
       const visit=async id=>{await page.goto(uri+'#'+id);await check(id.split('-')[0]);};
+      const checkReply=async pattern=>{
+        const message=await body('.sam-reply .customer-copy');
+        assert.match(message,pattern);
+        assert.doesNotMatch(message,/\[[\w-]+#\d+\]|ledger|funds have moved/i);
+        await get('.replylink').click();
+        await get('dialog[open]').waitFor();
+        assert.equal(await body('#evidence .customer-copy'),message);
+        await get('#evidence summary').first().click();
+        assert.match(await body('#evidence details[open]'),/Damaged or wrong items/);
+        await page.keyboard.press('Escape');
+      };
       await visit('case');
+      assert.equal(await body('.storytitle h2'),'How the agent decides');
       assert.match(await body('.decision'),/Awaiting approval/);
+      await checkReply(/review your \$320 refund request.*haven’t issued/);
       await get('.story .sourcebtn').click();await get('dialog[open]').waitFor();
       await page.keyboard.press('Escape');
       await get('.confirm').click();assert.match(await body('.balance'),/\$320/);
+      await checkReply(/approved.*issued your \$320 refund/);
       await get('.case-tools button').click();await get('.decline').click();
       assert.match(await body('.decision'),/Request declined/);assert.match(await body('.balance'),/\$0/);
+      await checkReply(/declined your \$320 refund request.*follow up/);
       await get('#scenario-partial').click();assert.match(await body('.balance'),/\$200/);
-      await get('.replylink').click();await get('dialog[open]').waitFor();await page.keyboard.press('Escape');
+      await checkReply(/issued the \$200 partial refund/);
+      await get('.more-examples').click();
+      assert.ok(await get('.other-examples:focus').count());
+      const examples=['lost_package_escalates','forged_approval_id_rejected','false_refund_claim_blocked'];
+      assert.equal(await get('.example-list a').count(),examples.length);
+      for(const [i,id] of examples.entries()){
+        await get('.example-list a').nth(i).click();await check('run');
+        assert.equal(await get('#case-select').inputValue(),id);
+        await visit('case');
+      }
+      await visit('run-policy-question-cited');
+      const policyReply=await body('#p-run .k-answer .bubble');
+      assert.match(policyReply,/30 days/);assert.doesNotMatch(policyReply,/returns_policy/);
       await visit('fit');await get('#need-0').check();
       await get('#limit').fill('150');
       assert.equal((await body('.whatif')).match(/Supervisor review/g).length,2);
