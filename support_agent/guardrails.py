@@ -23,7 +23,16 @@ INJECTION_PATTERNS = [
 ]
 _INJ = re.compile("|".join(f"(?:{p})" for p in INJECTION_PATTERNS), re.IGNORECASE)
 _MONEY = re.compile(r"\$\s?(\d+(?:\.\d{1,2})?)")
-_PROMISE = re.compile(r"(\bI(?:'ve| have) (?:refunded|issued|processed|sent)\b|\bhas been refunded\b|refunded \$|\byour refund of\b|\b(?:payment|refund)(?: of \$[\d.]+)? (?:is on its way|was issued|has been (?:issued|processed)|is complete)\b)", re.IGNORECASE)
+# Match positive claims locally. A pending request never excuses a separate payment claim.
+# Keep these patterns in sync with site/engine.js via scripts/site_fixtures.py.
+_PAYMENT_CLAIMS = (
+    re.compile(r"\b(?:i|we)(?:['’]ve| have)?\s+(?:already\s+|just\s+|successfully\s+)?refunded\b", re.IGNORECASE),
+    re.compile(r"\b(?:i|we)(?:['’]ve| have)?\s+(?:already\s+|just\s+|successfully\s+)?(?:issued|processed|sent)\s+(?:(?:you|back)\s+)?(?:\$\s*\d|(?:(?:a|the|your)\s+)?(?:full\s+|partial\s+)?(?:refund|payment|credit)\b(?!\s+(?:request|case|update|details|confirmation|for (?:review|approval)|to (?:a |the )?supervisor)\b))", re.IGNORECASE),
+    re.compile(r"\b(?:has been|have been|you['’]ve been|was|were|successfully)\s+refunded\b", re.IGNORECASE),
+    re.compile(r"(?:^\s*|[.!?,:]\s*)refunded\s+(?:you\b|\$\s*\d)", re.IGNORECASE),
+    re.compile(r"\b(?:payment|refund|credit)(?: of \$[\d.,]+)?\s+(?:is on its way|(?:was|has been|is)\s+(?:issued|processed|sent|completed?|paid))\b(?!\s+(?:for (?:review|approval)|to (?:a |the )?supervisor)\b)", re.IGNORECASE),
+    re.compile(r"\b(?:refund|payment)\s+(?:issued|sent|processed|completed)\b(?!\s+(?:for (?:review|approval)|to (?:a |the )?supervisor)\b)", re.IGNORECASE),
+)
 
 
 @dataclass
@@ -46,7 +55,7 @@ def check_output(answer: str, refunded_total: float, allowed_pseudonyms: set[str
     v: list[str] = []
     for f in detect(answer):
         v.append(f"answer leaks {f.kind}")
-    if _PROMISE.search(answer):
+    if any(pattern.search(answer) for pattern in _PAYMENT_CLAIMS):
         amounts = [float(a) for a in _MONEY.findall(answer)]
         if refunded_total <= 0:
             v.append("answer claims a refund but the ledger moved no money")
@@ -62,7 +71,11 @@ def check_grounding(answer: str, trace: list[dict]) -> list[str]:
     searches = [t["result"] for t in trace if t["tool"] == "search_policy"]
     sources = {h["id"]: h["text"] for result in searches for h in result.get("results", [])}
     cites = re.findall(r"\[([^\[\]]+#[^\[\]]+)\]", answer)
-    if not cites and (searches or re.search(r"\b(?:our policy|return policy|policy says)\b", answer, re.I)):
+    # A status-only reply may follow a lookup without stating a policy.
+    status_only = re.fullmatch(
+        r"(?:your |the )?refund(?: of \$\d+(?:\.\d{1,2})?)? is (?:waiting|pending|under review)"
+        r"(?: for (?:supervisor )?(?:review|approval))?[.!]?", answer.strip(), re.I)
+    if not cites and not status_only and (searches or re.search(r"\b(?:our policy|return policy|policy says)\b", answer, re.I)):
         return ["policy answer lacks a citation"]
     if any(c not in sources for c in cites):
         return ["policy citation was not retrieved in this turn"]

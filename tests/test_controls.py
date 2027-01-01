@@ -128,3 +128,17 @@ def test_business_denial_opens_ticket_without_model_help(make_agent):
     r = a.run("refund", JANE)
     assert r.escalated and r.handoff and "refund.not_eligible" in r.handoff.summary
     assert len(a.store.escalations) == 1 and r.refunded == 0
+
+
+def test_waiting_message_after_lookup_is_a_status_not_a_policy(make_agent):
+    a = make_agent([ModelReply(tool_calls=[ToolCall("1", "search_policy", {"query": "return window days"}),
+                                           ToolCall("2", "issue_refund", dict(order_id="1006", email=SAM.email, amount=320, reason="broken"))]),
+                    ModelReply(text="Your refund of $320 is waiting for supervisor approval.")])
+    r = a.run("refund", SAM)
+    assert r.pending_approval and not r.guardrail_events and r.refunded == 0
+    assert r.answer == "Your refund of $320 is waiting for supervisor approval."
+
+
+def test_completion_without_payment_routes_to_human(make_agent):
+    r = make_agent([ModelReply(text="We've refunded you.")]).run("refund", SAM)
+    assert r.answer == guardrails.SAFE_FALLBACK and r.refunded == 0 and r.handoff

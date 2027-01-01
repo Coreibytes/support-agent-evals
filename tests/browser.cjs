@@ -52,6 +52,12 @@ const uri=target.startsWith('https://')?target:pathToFileURL(path.resolve(target
       const content=await fs.readFile(await (await download).path(),'utf8');
       for(const phrase of ['Overnight approvals','$150','480 supervisor reviews','Delivery owner','Stop and recover',net]) assert.ok(content.includes(phrase),phrase);
       for(const extra of ['start','rules','team','audit','run','evals','build'])await visit(extra);
+      await visit('rules');
+      await get('#ans-ledger').fill('0');
+      await get('#ans-text').fill("We've refunded you.");
+      assert.match(await body('#p-rules'),/answer claims a refund but the ledger moved no money/);
+      await get('#ans-text').fill('Your refund of $320 is waiting for approval.');
+      assert.match(await body('#p-rules'),/This simulated reply passes the wording/);
       await visit('case');await get('#tour-start').click();
       for(const tab of ['fit','value','design','rollout']) {
         await page.getByRole('button',{name:'Next stop',exact:true}).click();

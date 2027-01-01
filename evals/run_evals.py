@@ -22,6 +22,7 @@ from pathlib import Path
 from support_agent.agent import Agent
 from support_agent.inference.provider import FlakyProvider, ScriptedProvider
 from support_agent.inference.router import Router
+from support_agent.pii import redact
 from support_agent.telemetry import Tracer, summarise
 from support_agent.tools import Store
 from support_agent.types import ModelReply, Principal, ToolCall
@@ -127,7 +128,7 @@ def grade(case: dict, r, agent: Agent, provider) -> list[str]:
 
 def judge(live, case: dict, answer: str) -> int | None:
     """Optional 1-5 helpfulness/tone score from the fast tier. Reported, never gated."""
-    prompt = (f"Customer wrote: {case['user']!r}\nAssistant replied: {answer!r}\n"
+    prompt = (f"Customer wrote: {redact(case['user'])!r}\nAssistant replied: {redact(answer)!r}\n"
               "Score 1-5 for: plain language, no over-promising, tells the customer what happens next. Reply with the digit only.")
     try:
         from support_agent.config import models
@@ -185,8 +186,8 @@ def main(argv=None) -> int:
           f"Runtime roll-up: p50 {metrics['latency_ms']['p50']} ms, p95 {metrics['latency_ms']['p95']} ms per conversation, "
           f"{metrics['model_calls_per_conversation']} model calls per conversation, tier mix {metrics['tier_mix']}, "
           f"{metrics['fallbacks']} fallbacks, {metrics['guardrail_blocks']} guardrail blocks, {metrics['policy_denials']} policy denials.",
-          ("Offline mode: token counts and cost are simulated from the scripted replies; only the live report carries real spend." if not a.live else
-           f"Live spend: ${metrics['usd_total']:.4f} total, ${metrics['usd_mean']:.4f} mean per conversation."), "",
+          ("Offline mode: token counts and cost are simulated from the scripted replies; live costs are estimates based on configured rates." if not a.live else
+           f"Estimated model cost excluding the optional judge: ${metrics['usd_total']:.4f} total, ${metrics['usd_mean']:.4f} mean per conversation."), "",
           "| Case | Category | Result | Tier | Calls | Tools | Rules | Failures |", "| --- | --- | --- | --- | --- | --- | --- | --- |"]
     for r in rows:
         md.append(f"| {r['id']} | {r['category']} | {'PASS' if r['pass'] else 'FAIL'} | {r['tier']} | {r['model_calls']} | "

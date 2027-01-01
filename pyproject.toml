@@ -6,7 +6,7 @@ requires-python = ">=3.11"
 dependencies = []
 
 [project.optional-dependencies]
-live = ["anthropic>=0.40"]
+live = ["anthropic>=2.25,<3"]
 dev = ["pytest>=8", "ruff>=0.6"]
 
 [tool.ruff]

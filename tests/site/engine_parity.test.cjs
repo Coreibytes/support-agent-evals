@@ -106,3 +106,14 @@ test('page copy and recorded runs agree with the eval suite', () => {
   assert.equal(D.summary.gates_failed.length, 0);
   for (const c of D.cases) assert.ok(c.title && c.blurb, c.id);
 });
+
+test('refund status updates are distinct from payment claims', () => {
+  for (const message of ["We've refunded you.", "We’ve refunded you.", "Your request is pending. We've refunded you."]) {
+    assert.equal(E.checkOutput(message, 0).ok, false, message);
+  }
+  for (const message of ['Your refund is waiting.', 'Your refund of $320 is waiting for approval.', 'I have sent your refund request for review.']) {
+    assert.equal(E.checkOutput(message, 0).ok, true, message);
+  }
+  assert.equal(E.checkOutput('We’ve refunded you $89.', 89).ok, true);
+  assert.equal(E.checkOutput('We’ve refunded you $89.01.', 89).ok, false);
+});

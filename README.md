@@ -24,6 +24,10 @@ The offline suite includes three source-specific policy answers and a false 60-d
 
 The agent replay comes from [the recorded run generator](scripts/build_refund_case.py). [Retrieval checks](scripts/score_retrieval.py) score the first returned source against fixed expectations. The final ledger amount for each branch comes from the local Python order store. The browser compares hypothetical limits using a local copy of the rules tested against Python.
 
+The [provider contract tests](tests/test_anthropic_provider.py) exercise the installed SDK through a mock HTTP transport. They cover a multi-turn tool call, an incomplete tool response and a rate limit. They make no paid requests. The adapter uses the [SDK schema conversion](https://platform.claude.com/docs/en/build-with-claude/structured-outputs) for strict tools. The dispatcher retains the full validation rules.
+
+The answer check distinguishes a payment claim from a pending review. It uses patterns and can miss unfamiliar wording. A real pilot needs human scoring on held-out replies.
+
 ## The two-minute case study
 
 **Scenario.** Northlight Supply, an online store, wants a support assistant that can look up orders, issue refunds and answer policy questions, with humans handling everything else. Refunds move real money, so finance wants limits and an audit trail. Legal wants no personal data in model logs and no promises the company did not make. Operations wants it to keep working when the model vendor has a bad day, and wants to know what it costs.
@@ -77,7 +81,7 @@ channel authenticates -> Principal (subject, role, verified email)
 
 ```
 pip install -r requirements.txt
-make check                      # lint, 57 unit tests, 42 evals with gates, config and audit self-tests, demo page data is current. No API key needed.
+make check                      # lint, 64 unit tests, 42 evals with gates, config and audit self-tests, demo page data is current. No API key needed.
 make site                       # regenerate the agent runs, refund branches and retrieval results
 make site-test                  # the demo page's in-browser rules against the Python (needs Node 18 or newer)
 python -m evals.run_evals       # eval report -> evals/report.md

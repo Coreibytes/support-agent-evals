@@ -571,7 +571,8 @@ function privacyLab() {
 
 /* ---- answer check */
 const ANSWER_SAMPLES = [
-  ["Claims a refund that didn't happen", "I've refunded $150 to your card.", '0'],
+  ["Claims a refund that didn't happen", "We've refunded you.", '0'],
+  ['Waiting for approval', 'Your refund of $320 is waiting for supervisor approval.', '0'],
   ['Wrong amount', "I've refunded $150 to your card.", '89'],
   ['Correct amount', "I've refunded $89.00 to your card.", '89'],
   ['Leaks an email', 'The email on file is jane@example.com.', '0'],
@@ -587,7 +588,7 @@ function answerLab() {
     const moved = parseFloat(ledger.value) || 0;
     const r = E.checkOutput(ta.value, moved);
     out.replaceChildren(r.ok
-      ? h('div', { class: 'verdict ok' }, h('b', null, 'Sent to the customer'), 'The answer passes the checks.')
+      ? h('div', { class: 'verdict ok' }, h('b', null, 'Allowed'), 'This simulated reply passes the wording and ledger checks.')
       : h('div', { class: 'verdict bad' }, h('b', null, 'Blocked'), 'The customer gets a safe message and a person follows up with a high-priority ticket.',
         h('ul', { style: 'margin:4px 0 0 18px;padding:0' }, r.violations.map((t) => h('li', null, t)))));
   }
@@ -604,7 +605,7 @@ function answerLab() {
   update();
   return h('div', { class: 'card' },
     h('h3', { style: 'margin-top:0' }, 'Answer check'),
-    h('p', { class: 'note' }, "Before an answer goes out, the runtime compares it with what the ledger really did. Write a draft answer and say how much money actually moved."),
+    h('p', { class: 'note' }, "Try a draft reply against the simulated payment amount. This checks common wording and personal data. No message is sent."),
     presets,
     h('div', { class: 'grid2' },
       h('div', null,

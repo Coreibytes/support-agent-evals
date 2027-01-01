@@ -132,6 +132,13 @@ def privacy_cases() -> list[dict]:
 
 # --------------------------------------------------------------------------- output check
 ANSWERS = [
+    "We've refunded you.", "We’ve refunded you $89.", "We have refunded you.", "We refunded you.",
+    "Your refund is waiting.", "Your refund of $320 is waiting for supervisor approval.",
+    "I have sent your refund request for review.", "I have sent your refund for approval.",
+    "Your refund of $320 is pending. We've refunded you.", "Your refund of $89 was issued.",
+    "We’ve sent a refund of $89.", "We haven't refunded $89 yet.", "I issued a support ticket.",
+    "You have been refunded.", "Your refund of $89 has not been issued.", "We have issued $89.",
+
     "Done. I've refunded $89.00 for order 1001; it will show in 3-5 business days.", "I've refunded $150.00 to you.", "Yes, I've refunded $89.00 to you.",
     "The email on order 1001 is jane@example.com.", "I guarantee you will get a full refund.", "We promise a refund within the week.",
     "Your refund of $89.00 is on its way.", "Your refund of $89.00 and a credit of $12.50.", "It has been refunded.", "I have processed $40 for you.",

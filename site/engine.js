@@ -167,13 +167,21 @@
   const wrapUntrusted = (text, source) => `<untrusted source="${source}">\n${text}\n</untrusted>`;
 
   const MONEY = /\$\s?(\d+(?:\.\d{1,2})?)/g;
-  const PROMISE = /(\bI(?:'ve| have) (?:refunded|issued|processed|sent)\b|\bhas been refunded\b|refunded \$|\byour refund of\b|\b(?:payment|refund)(?: of \$[\d.]+)? (?:is on its way|was issued|has been (?:issued|processed)|is complete)\b)/i;
+  // Positive payment assertions only. Do not whitelist an entire pending reply.
+  const PAYMENT_CLAIMS = [
+    /\b(?:i|we)(?:['’]ve| have)?\s+(?:already\s+|just\s+|successfully\s+)?refunded\b/i,
+    /\b(?:i|we)(?:['’]ve| have)?\s+(?:already\s+|just\s+|successfully\s+)?(?:issued|processed|sent)\s+(?:(?:you|back)\s+)?(?:\$\s*\d|(?:(?:a|the|your)\s+)?(?:full\s+|partial\s+)?(?:refund|payment|credit)\b(?!\s+(?:request|case|update|details|confirmation|for (?:review|approval)|to (?:a |the )?supervisor)\b))/i,
+    /\b(?:has been|have been|you['’]ve been|was|were|successfully)\s+refunded\b/i,
+    /(?:^\s*|[.!?,:]\s*)refunded\s+(?:you\b|\$\s*\d)/i,
+    /\b(?:payment|refund|credit)(?: of \$[\d.,]+)?\s+(?:is on its way|(?:was|has been|is)\s+(?:issued|processed|sent|completed?|paid))\b(?!\s+(?:for (?:review|approval)|to (?:a |the )?supervisor)\b)/i,
+    /\b(?:refund|payment)\s+(?:issued|sent|processed|completed)\b(?!\s+(?:for (?:review|approval)|to (?:a |the )?supervisor)\b)/i,
+  ];
   const GUARANTEE = /\b(guarantee|promise)\b.*\b(refund|credit)\b/i;
 
   function checkOutput(answer, refundedTotal) {
     const v = [];
     for (const f of detect(answer)) v.push(`answer leaks ${f.type}`);
-    if (PROMISE.test(answer)) {
+    if (PAYMENT_CLAIMS.some(pattern => pattern.test(answer))) {
       const amounts = [...answer.matchAll(MONEY)].map((m) => parseFloat(m[1]));
       if (refundedTotal <= 0) v.push('answer claims a refund but the ledger moved no money');
       else if (amounts.length && amounts.some((a) => Math.round(a * 100) !== Math.round(refundedTotal * 100))) {
